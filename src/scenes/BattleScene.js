@@ -914,13 +914,13 @@
       this.faceMonsters();
     }
 
-    // 怪物朝向勇者：小怪 / BOSS 素材默认朝右，怪物站在勇者右边时镜像一下，
-    // 于是不管刷在左边还是右边，脸都对着勇者，不会出现「背对打架」。
+    // 怪物朝向勇者：小怪 / BOSS 素材默认朝「左」，所以怪物站在勇者左边时镜像，
+    // 站在右边保持原样，脸才都对着勇者，不会出现「背对打架」。
     faceMonsters() {
       if (!this.heroSprite) return;
       const hx = this.heroSprite.x;
       this.enemies.forEach((m) => {
-        if (m && m.active) m.setFlipX(m.x > hx);
+        if (m && m.active) m.setFlipX(m.x < hx);
       });
     }
 
