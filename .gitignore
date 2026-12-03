@@ -12,5 +12,9 @@ config.json
 # 开发期验证截图：本地留档，不纳入版本库
 docs/_shots/
 
+# 素材源图（AI 出图原稿，运行期不引用）：本地留档，不纳入版本库
+assets/cn_src/
+assets/fx_src/
+
 # 临时授权/轮询文件
 .gh_*
