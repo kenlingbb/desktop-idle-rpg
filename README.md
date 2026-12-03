@@ -12,6 +12,30 @@ npm install
 npm start
 ```
 
+## 打包成 Windows 安装包
+
+```bash
+npm install                # 首次需要装依赖（含 electron-builder）
+npm run dist               # 产出安装版 + 免安装版，输出到 release/
+npm run dist:portable      # 只出免安装单文件版
+```
+
+产物在 `release/`：
+
+| 文件 | 说明 |
+| --- | --- |
+| `DesktopIdleRPG-Setup-<版本>.exe` | NSIS 安装包，可选安装目录、自动建桌面和开始菜单快捷方式 |
+| `DesktopIdleRPG-Portable-<版本>.exe` | 免安装单文件，双击即用（首次启动会解压到临时目录） |
+| `win-unpacked/` | 解包目录，调试打包版问题时直接跑里面的 exe |
+
+要点：
+
+- 应用图标在 `build/icon.ico`（多尺寸 16~256，源图 `build/icon.png`）
+- 打包版里 `config.json` 落在 `%APPDATA%\desktop-idle-rpg\`，安装目录是只读的
+- 存档 `save.dat` / `config.dat` 同样在 `%APPDATA%\desktop-idle-rpg\`，开发版和安装版共用
+- 未做代码签名，首次运行 Windows 可能提示"Windows 已保护你的电脑"，点"更多信息 → 仍要运行"
+- 国内网络若卡在下载 electron/nsis，`.npmrc` 已经配好 npmmirror 镜像
+
 ## 操作
 
 | 操作 | 说明 |
@@ -690,9 +714,13 @@ desktop-idle-rpg/
 ├── preload.js           # contextBridge 暴露最小 API（contextIsolation 开启，含 net* 与 onNetEvent）
 ├── index.html           # 页面骨架（透明背景 + 拖动把手）
 ├── test-save.js         # 加密存档自测：node test-save.js（27 项，跑在临时目录，不碰真实存档）
-├── cdp-demo.js          # 调试注入脚本：node cdp-demo.js 9223 "<js>"（需以 --remote-debugging-port 启动实例）
 ├── test-lan.js          # 组队协议联调脚本：node test-lan.js（同进程起主机+客户端跑完整流程）
-├── join-host.js         # 假客户端：扫描并加入正在运行的 GUI 房间，验证主机侧 UI
+├── tools/
+│   ├── dev/             # 开发期调试脚本（CDP 注入 cdpx / 截图 / 假客户端加入房间）
+│   └── *.ps1            # 美术切图、动效条幅、表格图等一次性生成脚本（留档可复现）
+├── build/               # 打包资源：icon.ico（多尺寸） / icon.png（1024 源图）
+├── release/             # 打包产物（已 gitignore）：安装包 / 免安装版 / win-unpacked
+├── docs/                # preview.png（README 用）+ 两张动效总览图；其余验证截图在 docs/_shots/（不入库）
 ├── src/
 │   ├── config.js        # ← 战斗数值总开关：CONFIG（节奏/怪物/回血/经验金币区间 + ai 分组）
 │   ├── ai.js            # ← AI 策略代理：本地固定逻辑 + 真实 fetch 高层战术（动态频率、签名跳过）

@@ -1,11 +1,15 @@
 {
   "name": "desktop-idle-rpg",
-  "version": "0.1.0",
-  "description": "Phaser 3 + Electron 透明桌面挂机 RPG 最小 Demo",
+  "version": "1.0.0",
+  "description": "Phaser 3 + Electron 桌面挂机 RPG：透明桌面窗、四职业、套装词条、加密存档、局域网组队",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dev": "electron . --dev"
+    "dev": "electron . --dev",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win",
+    "dist:portable": "electron-builder --win portable",
+    "test": "node test-affix.js && node test-save.js && node test-lan.js"
   },
   "keywords": [
     "phaser",
@@ -13,12 +17,63 @@
     "idle-rpg",
     "desktop-pet"
   ],
-  "author": "",
+  "author": "kenlingbb",
   "license": "MIT",
   "devDependencies": {
-    "electron": "^33.2.0"
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
   },
   "dependencies": {
     "phaser": "^3.80.1"
+  },
+  "build": {
+    "appId": "com.kenlingbb.desktopidlerpg",
+    "productName": "Desktop Idle RPG",
+    "copyright": "Copyright © 2026 kenlingbb",
+    "asar": true,
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "main-net.js",
+      "main-save.js",
+      "preload.js",
+      "index.html",
+      "src/**/*",
+      "assets/**/*",
+      "node_modules/phaser/dist/phaser.min.js"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "DesktopIdleRPG-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "桌面挂机 RPG",
+      "artifactName": "DesktopIdleRPG-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "DesktopIdleRPG-Portable-${version}.${ext}"
+    }
   }
 }

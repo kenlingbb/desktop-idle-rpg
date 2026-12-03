@@ -15,9 +15,14 @@ const CORNERS = ['bottom-right', 'bottom-left'];
 /** 当前布局配置：corner 停靠角（默认右下）/ width 窗口宽 / margin 离屏幕边缘的距离 */
 let layout = { corner: 'bottom-right', width: 460, margin: 0 };
 
-/** 配置文件放在项目根目录，改完重启（或按 Ctrl+Alt+P 循环切换）即可生效 */
+/**
+ * 配置文件路径：
+ * - 开发运行：项目根目录 config.json（方便边调边改）
+ * - 打包安装后：app.getPath('userData')，因为安装目录（Program Files / asar）是只读的
+ */
 function configPath() {
-  return path.join(__dirname, 'config.json');
+  const base = app.isPackaged ? app.getPath('userData') : __dirname;
+  return path.join(base, 'config.json');
 }
 
 /** 读 config.dat（渲染进程那份用户配置：AI 开关 / API Key / HUD 位置），读不到就当空对象 */
@@ -254,7 +259,7 @@ function createWindow() {
       setTimeout(async () => {
         try {
           const img = await win.webContents.capturePage();
-          const out = path.join(__dirname, 'debug-capture.png');
+          const out = path.join(app.getPath('temp'), 'idle-rpg-debug-capture.png');
           fs.writeFileSync(out, img.toPNG());
           console.log('[idle-rpg] 调试截图已保存：', out, img.getSize());
         } catch (err) {
