@@ -20,6 +20,15 @@ npm run dist               # 产出安装版 + 免安装版，输出到 release/
 npm run dist:portable      # 只出免安装单文件版
 ```
 
+**正式发版请用预检脚本**（检查版本号 / CHANGELOG / git 工作区 / 全部测试都过了才打包）：
+
+```powershell
+.\tools\release.ps1            # 只做检查，不打包
+.\tools\release.ps1 -Build     # 检查通过后打包，并把安装说明复制进 release/
+```
+
+发版规矩（版本号怎么加、存档怎么保兼容、CHANGELOG 怎么写）见 `docs\发版规矩.md`。
+
 产物在 `release/`：
 
 | 文件 | 说明 |
@@ -714,8 +723,11 @@ desktop-idle-rpg/
 ├── preload.js           # contextBridge 暴露最小 API（contextIsolation 开启，含 net* 与 onNetEvent）
 ├── index.html           # 页面骨架（透明背景 + 拖动把手）
 ├── test-save.js         # 加密存档自测：node test-save.js（27 项，跑在临时目录，不碰真实存档）
+├── test-migrate.js      # 存档兼容回归：node test-migrate.js "%APPDATA%\desktop-idle-rpg"（老档必须读得进来）
 ├── test-lan.js          # 组队协议联调脚本：node test-lan.js（同进程起主机+客户端跑完整流程）
+├── CHANGELOG.md         # 每次发版的变更记录（发版预检会校验版本号是否对应）
 ├── tools/
+│   ├── release.ps1      # 发版预检 + 打包（版本号 / CHANGELOG / git / 全部测试）
 │   ├── dev/             # 开发期调试脚本（CDP 注入 cdpx / 截图 / 假客户端加入房间）
 │   └── *.ps1            # 美术切图、动效条幅、表格图等一次性生成脚本（留档可复现）
 ├── build/               # 打包资源：icon.ico（多尺寸） / icon.png（1024 源图）
