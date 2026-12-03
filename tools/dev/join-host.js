@@ -1,7 +1,7 @@
 /* 用假客户端连到正在运行的游戏房间（用于验证 GUI 主机侧）
  * 用法：node join-host.js
  */
-const { LanRoom } = require('./main-net');
+const { LanRoom } = require('../../main-net');
 
 const client = new LanRoom((e) => console.log('[fake-client] 事件：', e.type, JSON.stringify(e).slice(0, 160)));
 

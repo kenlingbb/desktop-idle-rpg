@@ -1,4 +1,17 @@
 node_modules/
 dist/
+build/
+release/
+out/
+
 *.log
 .DS_Store
+
+# 运行期用户配置（窗口停靠角/宽度/边距），首次启动自动生成默认值
+config.json
+
+# 开发期验证截图：本地留档，不纳入版本库
+docs/_shots/
+
+# 临时授权/轮询文件
+.gh_*
