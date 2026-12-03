@@ -240,10 +240,11 @@ function createWindow() {
     console.error('[idle-rpg] preload 出错：', path, err);
   });
 
-  win.loadFile(
-    path.join(__dirname, 'index.html'),
-    process.env.RPG_HOVER_DEBUG === '1' ? { query: { hoverdebug: '1' } } : undefined
-  );
+  // 版本号来自 package.json（electron-builder 打包时用的也是它），通过查询串交给渲染层显示，
+  // 保证界面上看到的版本 = 安装包文件名里的版本，不会两处对不上
+  const pageQuery = { version: app.getVersion() };
+  if (process.env.RPG_HOVER_DEBUG === '1') pageQuery.hoverdebug = '1';
+  win.loadFile(path.join(__dirname, 'index.html'), { query: pageQuery });
 
   // 页面就绪后开始轮询光标位置（供"悬停显示模式文字"用）
   win.webContents.once('did-finish-load', startCursorWatch);

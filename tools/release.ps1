@@ -1,0 +1,87 @@
+﻿# 发版预检 + 打包：.\tools\release.ps1
+# 检查项：版本号与 CHANGELOG 是否对得上、工作区是否干净、测试是否全绿
+# 用 -Build 才会真正打包；不加就只做检查（默认干跑，防止手滑）
+param(
+  [switch]$Build,
+  [switch]$SkipTests
+)
+
+$ErrorActionPreference = 'Stop'
+Set-Location (Split-Path -Parent $PSScriptRoot)
+$root = (Get-Location).Path
+Write-Host "项目：$root" -ForegroundColor Cyan
+
+$fail = 0
+function Check($name, $ok, $hint) {
+  if ($ok) { Write-Host "  [OK]  $name" -ForegroundColor Green }
+  else { Write-Host "  [!!]  $name" -ForegroundColor Red; if ($hint) { Write-Host "        → $hint" -ForegroundColor Yellow }; $script:fail++ }
+}
+
+# 1. 版本号
+$pkg = Get-Content 'package.json' -Raw | ConvertFrom-Json
+$ver = $pkg.version
+Write-Host "`n[1/4] 版本号：$ver"
+Check '版本号是 x.y.z 格式' ($ver -match '^\d+\.\d+\.\d+$') 'package.json 的 version 必须是 1.0.0 这种格式'
+Check '版本号不是 0.0.0' ($ver -ne '0.0.0') ''
+
+# 2. CHANGELOG
+Write-Host "`n[2/4] 变更记录"
+$cl = if (Test-Path 'CHANGELOG.md') { Get-Content 'CHANGELOG.md' -Raw } else { '' }
+Check 'CHANGELOG.md 存在' ($cl -ne '') '新建 CHANGELOG.md，参考 docs\发版规矩.md'
+Check "CHANGELOG 里有 ## $ver 段落" ($cl -match "(?m)^##\s+$ver\b") "在 CHANGELOG.md 里加一段 ## $ver — 日期"
+
+# 3. 工作区
+Write-Host "`n[3/4] Git 工作区"
+$dirty = @(git status --porcelain | Where-Object { $_ -notmatch '^\?\? release/' })
+Check '没有未提交的改动' ($dirty.Count -eq 0) ("有 " + $dirty.Count + " 项未提交：" + (($dirty | Select-Object -First 5) -join ' | '))
+$branch = (git rev-parse --abbrev-ref HEAD).Trim()
+Write-Host "       当前分支：$branch"
+
+# 4. 测试
+if ($SkipTests) {
+  Write-Host "`n[4/4] 测试：已跳过（-SkipTests）" -ForegroundColor Yellow
+} else {
+  Write-Host "`n[4/4] 测试"
+  foreach ($t in @('test-affix.js', 'test-save.js', 'test-lan.js')) {
+    $out = & node $t 2>&1
+    $code = $LASTEXITCODE
+    $summary = ($out | Select-Object -Last 1)
+    Check "$t" ($code -eq 0) "重跑 node $t 看失败项"
+    if ($code -ne 0) { $out | Select-Object -Last 15 | ForEach-Object { Write-Host "        $_" -ForegroundColor DarkGray } }
+  }
+  $ud = Join-Path $env:APPDATA 'desktop-idle-rpg'
+  $out = if (Test-Path $ud) { & node test-migrate.js $ud 2>&1 } else { & node test-migrate.js 2>&1 }
+  $code = $LASTEXITCODE
+  Check 'test-migrate.js（含真实历史存档）' ($code -eq 0) '有老存档读不进来了，先修存档迁移再发版'
+  if ($code -ne 0) { $out | Select-Object -Last 15 | ForEach-Object { Write-Host "        $_" -ForegroundColor DarkGray } }
+}
+
+Write-Host ''
+if ($fail -gt 0) {
+  Write-Host "预检未通过（$fail 项），已停止。" -ForegroundColor Red
+  exit 1
+}
+Write-Host "预检全部通过。" -ForegroundColor Green
+
+if (-not $Build) {
+  Write-Host "`n现在只是干跑。确认无误后执行：" -ForegroundColor Cyan
+  Write-Host "  .\tools\release.ps1 -Build" -ForegroundColor White
+  exit 0
+}
+
+# 5. 打包
+Write-Host "`n开始打包…" -ForegroundColor Cyan
+$env:ELECTRON_BUILDER_BINARIES_MIRROR = 'https://npmmirror.com/mirrors/electron-builder-binaries/'
+& npx electron-builder --win
+if ($LASTEXITCODE -ne 0) { Write-Host '打包失败' -ForegroundColor Red; exit 1 }
+
+# 6. 把安装说明带进发布目录
+if (Test-Path 'docs\安装说明.txt') {
+  Copy-Item 'docs\安装说明.txt' 'release\安装说明.txt' -Force
+}
+
+Write-Host "`n打包完成，产物：" -ForegroundColor Green
+Get-ChildItem 'release' -Filter '*.exe' | ForEach-Object {
+  Write-Host ("  {0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB)) -ForegroundColor White
+}
+Write-Host "`n下一步：git add -A; git commit -m `"release: v$ver`"; git push" -ForegroundColor Cyan

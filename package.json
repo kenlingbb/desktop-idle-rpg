@@ -1,6 +1,6 @@
 {
   "name": "desktop-idle-rpg",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Phaser 3 + Electron 桌面挂机 RPG：透明桌面窗、四职业、套装词条、加密存档、局域网组队",
   "main": "main.js",
   "scripts": {
@@ -9,7 +9,7 @@
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win",
     "dist:portable": "electron-builder --win portable",
-    "test": "node test-affix.js && node test-save.js && node test-lan.js"
+    "test": "node test-affix.js && node test-save.js && node test-lan.js && node test-migrate.js"
   },
   "keywords": [
     "phaser",

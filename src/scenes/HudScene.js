@@ -1246,6 +1246,16 @@
         .text(px + 14, py + 8, '设置', { fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#ffe3a7' })
         .setDepth(9);
 
+      // 版本号：和安装包文件名同源（package.json → app.getVersion() → 查询串）
+      this.spVersion = this.add
+        .text(colRight - 22, py + 10, 'v' + (RPG.version || 'dev'), {
+          fontFamily: FONT,
+          fontSize: '9px',
+          color: '#5f6b7c'
+        })
+        .setOrigin(1, 0)
+        .setDepth(9);
+
       this.spClose = this.add
         .text(colRight, py + 6, '✕', { fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#ff8080' })
         .setOrigin(1, 0)
@@ -1355,6 +1365,7 @@
 
       this.settingsItems = [
         this.spTitle,
+        this.spVersion,
         this.spClose,
         this.spAiSwitchLabel,
         this.spAiSwitchHit,

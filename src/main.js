@@ -2,6 +2,14 @@
 (function () {
   const RPG = (window.RPG = window.RPG || {});
 
+  // 版本号：主进程用 app.getVersion()（= package.json 的 version）从查询串传进来。
+  // 别再在别处硬编码版本，界面上显示的就是这个值。
+  try {
+    RPG.version = new URLSearchParams(location.search).get('version') || 'dev';
+  } catch (e) {
+    RPG.version = 'dev';
+  }
+
   // 浏览器直接打开时（无 Electron）退化为 localStorage 存档，方便调试
   const fallback = {
     load: async () => {
