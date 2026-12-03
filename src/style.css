@@ -1,0 +1,132 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+/* 画布容器：固定 460×340，按窗口的停靠角对齐到同一个角
+   （窗口现在和画布同宽 460，四个角对齐后不再有左侧透明空白） */
+#game {
+  position: absolute;
+  width: 460px;
+  height: 340px;
+  background: transparent;
+}
+
+#game.pos-top-left {
+  left: 0;
+  top: 0;
+}
+
+#game.pos-bottom-left {
+  left: 0;
+  bottom: 0;
+}
+
+#game.pos-bottom-right {
+  right: 0;
+  bottom: 0;
+}
+
+#game canvas {
+  display: block;
+  background: transparent !important;
+}
+
+/* 拖动把手：默认穿透窗口，交互模式下才响应 */
+#dragbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 22px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+#dragbar.on {
+  pointer-events: auto;
+  -webkit-app-region: drag;
+}
+
+#dragbar-tip {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  transform: translateX(-50%);
+  font: 11px/1.4 "Microsoft YaHei", "Segoe UI", sans-serif;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(12, 16, 24, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 2px 10px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+#dragbar.on #dragbar-tip {
+  opacity: 1;
+}
+
+/* 设置面板里的名称输入框（DOM 覆盖在画布上，只在面板打开时显示） */
+.rpg-name-input {
+  position: fixed;
+  display: none;
+  z-index: 30;
+  width: 132px;
+  height: 20px;
+  padding: 0 6px;
+  font: 12px/1.2 "Microsoft YaHei", "Segoe UI", sans-serif;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 4px;
+  outline: none;
+  -webkit-app-region: no-drag;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.rpg-name-input:focus {
+  border-color: #5aa9ff;
+  box-shadow: 0 0 0 2px rgba(90, 169, 255, 0.25);
+}
+
+
+/* 设置面板里的下拉框（HUD 位置）：和输入框同一套暗色风格 */
+.rpg-select {
+  position: fixed;
+  display: none;
+  z-index: 31;
+  height: 22px;
+  padding: 0 4px;
+  font: 11px/1.2 "Microsoft YaHei", "Segoe UI", sans-serif;
+  color: #e6eef8;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 4px;
+  outline: none;
+  -webkit-app-region: no-drag;
+  cursor: pointer;
+}
+
+.rpg-select:hover {
+  border-color: rgba(120, 190, 255, 0.65);
+}
+
+.rpg-select option {
+  background: #0d1219;
+  color: #e6eef8;
+}

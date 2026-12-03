@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Desktop Idle RPG</title>
+    <link rel="stylesheet" href="src/style.css" />
+  </head>
+  <body>
+    <!-- 交互模式下可拖动窗口的把手 -->
+    <div id="dragbar">
+      <span id="dragbar-tip">交互模式 · 按住此处拖动</span>
+    </div>
+
+    <div id="game"></div>
+
+    <script src="node_modules/phaser/dist/phaser.min.js"></script>
+    <script src="src/config.js"></script>
+    <script src="src/state.js"></script>
+    <script src="src/ailog.js"></script>
+    <script src="src/ai.js"></script>
+    <script src="src/party.js"></script>
+    <script src="src/art.js"></script>
+    <script src="src/assets.js"></script>
+    <script src="src/scenes/BattleScene.js"></script>
+    <script src="src/scenes/HudScene.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>

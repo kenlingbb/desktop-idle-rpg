@@ -1,0 +1,24 @@
+{
+  "name": "desktop-idle-rpg",
+  "version": "0.1.0",
+  "description": "Phaser 3 + Electron 透明桌面挂机 RPG 最小 Demo",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev"
+  },
+  "keywords": [
+    "phaser",
+    "electron",
+    "idle-rpg",
+    "desktop-pet"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.2.0"
+  },
+  "dependencies": {
+    "phaser": "^3.80.1"
+  }
+}

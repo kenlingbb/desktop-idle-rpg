@@ -1,0 +1,67 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('rpgAPI', {
+  load: () => ipcRenderer.invoke('rpg:load'),
+  save: (data) => ipcRenderer.invoke('rpg:save', data),
+  // 用户配置（AI 开关 / API Key）单独存 config.dat
+  loadConfig: () => ipcRenderer.invoke('rpg:load-config'),
+  saveConfig: (cfg) => ipcRenderer.invoke('rpg:save-config', cfg),
+  // 【重置存档】：主进程弹二次强确认，确认后挪走旧档，由渲染层重载页面重新抽角色
+  resetSave: () => ipcRenderer.invoke('rpg:reset-save'),
+  // 关窗时用同步写，保证进程退出前存档（含 lastQuitTime）一定落盘
+  saveSync: (data) => ipcRenderer.sendSync('rpg:save-sync', data),
+  saveAndQuit: (data) => ipcRenderer.send('rpg:save-and-quit', data),
+  quit: () => ipcRenderer.send('rpg:quit'),
+  toggleInteractive: () => ipcRenderer.send('rpg:toggle-interactive'),
+  setInteractive: (v) => ipcRenderer.send('rpg:set-interactive', !!v),
+  // 上报可点击热区（穿透态下鼠标压在按钮上时主进程临时取消穿透）
+  setHotzone: (payload) => ipcRenderer.send('rpg:set-hotzone', payload),
+  onSettingsToggle: (cb) => {
+    const handler = () => cb();
+    ipcRenderer.on('settings-toggle', handler);
+    return () => ipcRenderer.removeListener('settings-toggle', handler);
+  },
+  onPotionUse: (cb) => {
+    const handler = () => cb();
+    ipcRenderer.on('potion-use', handler);
+    return () => ipcRenderer.removeListener('potion-use', handler);
+  },
+  getInteractive: () => ipcRenderer.invoke('rpg:get-interactive'),
+  getCursor: () => ipcRenderer.invoke('rpg:get-cursor'),
+  getLayout: () => ipcRenderer.invoke('rpg:get-layout'),
+  // 美术素材位探测：返回哪些 PNG 真的存在（缺失的一律走占位图形，不报 404）
+  assetScan: (list) => ipcRenderer.invoke('rpg:asset-scan', list),
+  // HUD 位置切换：写 config.dat + 挪窗口 + 通知渲染层
+  setHudCorner: (corner) => ipcRenderer.invoke('rpg:set-hud-corner', corner),
+  onCursorMove: (cb) => {
+    const handler = (_event, payload) => cb(payload);
+    ipcRenderer.on('cursor-move', handler);
+    return () => ipcRenderer.removeListener('cursor-move', handler);
+  },
+  onLayout: (cb) => {
+    const handler = (_event, corner) => cb(corner);
+    ipcRenderer.on('layout-changed', handler);
+    return () => ipcRenderer.removeListener('layout-changed', handler);
+  },
+  onInteractive: (cb) => {
+    const handler = (_event, value) => cb(!!value);
+    ipcRenderer.on('interactive-changed', handler);
+    return () => ipcRenderer.removeListener('interactive-changed', handler);
+  },
+  // ---------- 局域网组队 ----------
+  netSnapshot: () => ipcRenderer.invoke('rpg:net-snapshot'),
+  netCreate: (opts) => ipcRenderer.invoke('rpg:net-create', opts),
+  netScan: () => ipcRenderer.invoke('rpg:net-scan'),
+  netJoin: (opts) => ipcRenderer.invoke('rpg:net-join', opts),
+  netLeave: () => ipcRenderer.invoke('rpg:net-leave'),
+  netKick: (id) => ipcRenderer.invoke('rpg:net-kick', id),
+  netDisband: () => ipcRenderer.invoke('rpg:net-disband'),
+  netStart: (payload) => ipcRenderer.invoke('rpg:net-start', payload),
+  netUpdate: (patch) => ipcRenderer.send('rpg:net-update', patch),
+  netMaxPlayers: () => ipcRenderer.invoke('rpg:net-max-players'),
+  onNetEvent: (cb) => {
+    const handler = (_event, payload) => cb(payload);
+    ipcRenderer.on('net-event', handler);
+    return () => ipcRenderer.removeListener('net-event', handler);
+  }
+});
