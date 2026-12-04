@@ -1,4 +1,4 @@
-# 发版预检 + 打包：.\tools\release.ps1
+﻿# 发版预检 + 打包：.\tools\release.ps1
 # 检查项：版本号与 CHANGELOG 是否对得上、工作区是否干净、测试是否全绿
 # 用 -Build 才会真正打包；不加就只做检查（默认干跑，防止手滑）
 param(
