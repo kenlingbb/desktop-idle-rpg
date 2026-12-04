@@ -136,7 +136,8 @@
     const payload = {
       enableAi: !!ai.enableAi,
       apiKey: String(ai.apiKey || ''),
-      hudCorner: String(RPG.hudCorner || 'bottom-right')
+      hudCorner: String(RPG.hudCorner || 'bottom-right'),
+      skipUpdateVersion: String(RPG.skipUpdateVersion || '')
     };
     try {
       return Promise.resolve(api.saveConfig ? api.saveConfig(payload) : false);
@@ -275,6 +276,10 @@
       if (['bottom-right', 'bottom-left', 'top-left'].includes(userCfg.hudCorner)) {
         // 已下线的左上角按左侧布局归一到左下角
         RPG.hudCorner = userCfg.hudCorner === 'top-left' ? 'bottom-left' : userCfg.hudCorner;
+      }
+      // 「忽略此版本」的版本号：主进程自动检查时据此不再亮红点
+      if (typeof userCfg.skipUpdateVersion === 'string') {
+        RPG.skipUpdateVersion = userCfg.skipUpdateVersion;
       }
     }
     RPG.hudCorner = RPG.hudCorner || 'bottom-right';

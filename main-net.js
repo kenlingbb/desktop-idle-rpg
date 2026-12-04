@@ -40,8 +40,10 @@ function encode(msg) {
 }
 
 class LanRoom {
-  constructor(notify) {
+  constructor(notify, opts = {}) {
     this.notify = notify || (() => {});
+    // 本机游戏版本：握手时带上，两端不一致直接拒绝入房，避免协议/数据对不上出怪问题
+    this.version = String(opts.version || '').trim();
     this.role = 'none'; // none | host | client
     this.roomId = '';
     this.roomName = '';
@@ -145,6 +147,7 @@ class LanRoom {
         max: MAX_PLAYERS,
         stage: this.stage,
         boss: this.boss,
+        version: this.version,
         port: NET_PORT
       };
       try { this.socket.send(encode(msg), NET_PORT, '255.255.255.255'); } catch (e) { /* ignore */ }
@@ -202,7 +205,7 @@ class LanRoom {
   }
 
   // ---------- 加入房间（客户端） ----------
-  join({ address, port, name, character, level, power, hp, maxHp }) {
+  join({ address, port, name, character, level, power, hp, maxHp, version }) {
     if (this.role !== 'none') return Promise.resolve({ ok: false, error: '已在一个房间里' });
     if (!address) return Promise.resolve({ ok: false, error: '缺少主机地址' });
     return new Promise((resolve) => {
@@ -244,9 +247,18 @@ class LanRoom {
         const joinMsg = {
           type: 'join',
           player: { ...this.self },
-          stage: Number(this.stage) || 1
+          stage: Number(this.stage) || 1,
+          version: String(version || this.version || '')
         };
         try { socket.send(encode(joinMsg), this.hostAddr.port, this.hostAddr.address); } catch (e) { /* ignore */ }
+
+        // 主机拒绝入房（版本不一致 / 房间已满）时立刻结束握手，别干等 3.5 秒超时
+        this._onError = (payload) => {
+          try { socket.close(); } catch (e) { /* ignore */ }
+          this.socket = null;
+          this.hostAddr = null;
+          finish({ ok: false, error: String((payload && payload.message) || '加入房间失败') });
+        };
 
         // 等 welcome
         const onWelcome = (payload) => {
@@ -294,6 +306,13 @@ class LanRoom {
       // join 过程中 role 还是 none，这里要放行 welcome，否则握手永远收不到
       const cb = this._onWelcome;
       this._onWelcome = null;
+      this._onError = null;
+      cb(msg);
+    } else if (msg.type === 'error' && this._onError) {
+      // 主机在握手阶段就拒绝（版本不一致 / 房间已满），把具体原因带回去
+      const cb = this._onError;
+      this._onError = null;
+      this._onWelcome = null;
       cb(msg);
     }
   }
@@ -311,6 +330,7 @@ class LanRoom {
           max: MAX_PLAYERS,
           stage: this.stage,
           boss: this.boss,
+          version: this.version,
           port: NET_PORT
         });
         break;
@@ -318,6 +338,17 @@ class LanRoom {
       case 'join': {
         const p = msg.player || {};
         if (!p.id) return;
+        // 版本必须完全一致：两端协议/数值口径不同会直接打出诡异战报，不如先升级
+        const peerVer = String(msg.version || '').trim();
+        if (this.version && peerVer && peerVer !== this.version) {
+          console.log(`[net] 拒绝入房：版本不一致（主机 ${this.version} / 对方 ${peerVer}）`);
+          this.sendTo(rinfo, {
+            type: 'error',
+            code: 'version-mismatch',
+            message: `双方版本不一致（主机 v${this.version}，你 v${peerVer}），请先升级到同一版本再组队`
+          });
+          return;
+        }
         if (this.players.length >= MAX_PLAYERS) {
           this.sendTo(rinfo, { type: 'error', message: '房间已满（上限 4 人）' });
           return;

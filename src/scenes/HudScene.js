@@ -624,6 +624,7 @@
       }
 
       this.buildSettings();
+      this.buildUpdate();
       this.buildBag();
       this.buildParty();
       this.applyPanelVisibility();
@@ -633,7 +634,8 @@
       }
       if (this.input && this.input.keyboard) {
         this.input.keyboard.on('keydown-ESC', () => {
-          if (this.bagOpen) this.closeBag();
+          if (this.updOpen) this.closeUpdate();
+          else if (this.bagOpen) this.closeBag();
           else if (this.settingsOpen) this.closeSettings();
         });
       }
@@ -1179,6 +1181,8 @@
         this.stageText,
         this.stagePowerText,
         this.btnBg,
+        this.updBadge,
+        this.updBadgeRing,
         this.btnText,
         this.hintLine1,
         this.hintLine2,
@@ -1188,6 +1192,10 @@
         this.portraitGlow
       ].concat(this.affixChips ? this.affixChips.reduce((a, c) => a.concat([c.g, c.t]), []) : []);
       this.panelItems.forEach((o) => o && o.setVisible(show));
+      // 更新红点：面板展开且确实发现新版才亮（panelItems 统一显隐会把它一并点亮，这里纠正）
+      const hasUpd = show && !!(this.updateState && this.updateState.info);
+      if (this.updBadge) this.updBadge.setVisible(hasUpd);
+      if (this.updBadgeRing) this.updBadgeRing.setVisible(hasUpd);
       // AI 日志：按钮跟随面板显隐，折叠时日志强制收起
       this.layoutAiLogBtn();
       this.applyAiLogVisibility();
@@ -1224,6 +1232,440 @@
       g.strokePath();
     }
 
+    // ---------- 更新提示（B 方案：只提示 + 一键下载，安装由玩家点确认） ----------
+
+    /**
+     * 标题旁的小红点：发现新版才亮，不弹窗、不打断挂机；
+     * 点一下才展开更新面板看说明和操作。
+     */
+    buildUpdate() {
+      const p = this.panel;
+      const dotX = p.x + p.w - 12;
+      const dotY = p.y + 30;
+
+      this.updBadgeRing = this.add.circle(dotX, dotY, 4, 0xff4d4d, 0.35).setDepth(5).setVisible(false);
+      this.updBadge = this.add
+        .circle(dotX, dotY, 4, 0xff4d4d, 1)
+        .setDepth(6)
+        .setVisible(false)
+        .setInteractive({ useHandCursor: true });
+      this.updBadge.on('pointerover', () => {
+        if (this.updateState && this.updateState.info) {
+          this.floatTip(`发现新版本 v${this.updateState.info.version}，点我查看`);
+        }
+      });
+      this.updBadge.on('pointerup', () => this.openUpdate());
+
+      this.updateState = {
+        info: null, // 新版信息（version/url/notes/size/sha256）
+        forced: false,
+        portable: false,
+        progress: null, // { phase, received, total, percent }
+        result: null, // 手动检查结果
+        downloading: false,
+        downloaded: false
+      };
+
+      this.buildUpdatePanel();
+
+      const api = RPG.api || {};
+      if (api.onUpdateAvailable) {
+        api.onUpdateAvailable((payload) => {
+          if (!payload || !payload.update) return;
+          this.updateState.info = payload.update;
+          this.updateState.forced = !!payload.forced;
+          this.updateState.portable = !!payload.portable;
+          this.showUpdateBadge(true);
+          this.refreshUpdateRow();
+        });
+      }
+      if (api.onUpdateProgress) {
+        api.onUpdateProgress((payload) => {
+          this.updateState.progress = payload || null;
+          if (payload && payload.phase === 'done') {
+            this.updateState.downloading = false;
+            this.updateState.downloaded = true;
+          } else if (payload && payload.phase === 'error') {
+            this.updateState.downloading = false;
+          }
+          this.renderUpdateProgress();
+        });
+      }
+      if (api.onUpdateCheckResult) {
+        api.onUpdateCheckResult((payload) => {
+          this.updateState.result = payload || null;
+          if (payload && payload.update) {
+            this.updateState.info = payload.update;
+            this.updateState.portable = !!payload.portable;
+            this.showUpdateBadge(true);
+          } else if (payload && !payload.ok) {
+            this.flashPanelTip(`检查更新失败：${payload.error || '网络不可用'}`);
+          }
+          this.refreshUpdateRow();
+          this.renderUpdateInfo();
+        });
+      }
+      this.refreshUpdateRow();
+
+      // 启动补拉：自动检查通常早于 HUD 就绪，事件收不到，这里把主进程缓存的结果补上
+      if (api.getUpdateState) {
+        Promise.resolve(api.getUpdateState())
+          .then((r) => {
+            if (!r || !r.ok || !r.update) return;
+            this.updateState.result = r;
+            this.updateState.info = r.update;
+            this.updateState.forced = !!r.forced;
+            this.updateState.portable = !!r.portable;
+            this.showUpdateBadge(true);
+            this.refreshUpdateRow();
+          })
+          .catch(() => {});
+      }
+    }
+
+    showUpdateBadge(on) {
+      if (this.updBadge) this.updBadge.setVisible(!!on);
+      if (this.updBadgeRing) this.updBadgeRing.setVisible(!!on);
+      if (!on) {
+        if (this._updTween) this._updTween.pause();
+        return;
+      }
+      if (!this._updTween) {
+        // 红点外圈呼吸波纹：一眼能注意到，但不闪不吵
+        this._updTween = this.tweens.add({
+          targets: this.updBadgeRing,
+          scale: 2.4,
+          alpha: 0,
+          duration: 1400,
+          repeat: -1,
+          ease: 'Sine.easeOut'
+        });
+      } else {
+        this._updTween.resume();
+      }
+    }
+
+    buildUpdatePanel() {
+      const FONT = this.FONT;
+      const W = this.W;
+      const pw = 420;
+      const px = Math.round((W - pw) / 2);
+      const py = 52;
+      const ph = 236;
+      this.up = { x: px, y: py, w: pw, h: ph };
+
+      const g = this.add.graphics().setDepth(20);
+      g.fillStyle(0x0a0e15, 0.96).fillRoundedRect(px, py, pw, ph, 12);
+      g.lineStyle(1, 0xffd166, 0.35).strokeRoundedRect(px, py, pw, ph, 12);
+      g.lineStyle(1, 0xffffff, 0.08).lineBetween(px + 14, py + 48, px + pw - 14, py + 48);
+
+      this.upTitle = this.add
+        .text(px + 14, py + 10, '发现新版本', {
+          fontFamily: FONT,
+          fontSize: '13px',
+          fontStyle: 'bold',
+          color: '#ffe3a7'
+        })
+        .setDepth(21);
+      this.upSub = this.add
+        .text(px + 14, py + 30, '', { fontFamily: FONT, fontSize: '9px', color: '#8b96a5' })
+        .setDepth(21);
+
+      this.upClose = this.add
+        .text(px + pw - 14, py + 8, '✕', { fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#ff8080' })
+        .setOrigin(1, 0)
+        .setDepth(22)
+        .setInteractive({ useHandCursor: true });
+      this.upClose.on('pointerover', () => this.upClose.setColor('#ff4d4d'));
+      this.upClose.on('pointerout', () => this.upClose.setColor('#ff8080'));
+      this.upClose.on('pointerdown', () => this.closeUpdate());
+
+      // 更新说明：来自 update.json 的 notes，最多 6 行，超了截断加省略号
+      this.upNotes = this.add
+        .text(px + 14, py + 56, '', {
+          fontFamily: FONT,
+          fontSize: '10px',
+          color: '#cfd8e3',
+          lineSpacing: 4,
+          wordWrap: { width: pw - 28, useAdvancedWrap: true }
+        })
+        .setDepth(21);
+
+      this.upBarG = this.add.graphics().setDepth(21);
+      this.upPercent = this.add
+        .text(px + pw - 14, py + 176, '', { fontFamily: FONT, fontSize: '9px', color: '#7ef0a2' })
+        .setOrigin(1, 0.5)
+        .setDepth(21);
+      this.upTip = this.add
+        .text(px + 14, py + 176, '', { fontFamily: FONT, fontSize: '9px', color: '#8b96a5' })
+        .setOrigin(0, 0.5)
+        .setDepth(21);
+
+      // 三个按钮：立即更新 / 稍后 / 忽略此版本
+      this.upPrimaryBg = this.add
+        .rectangle(px + 14, py + 194, 130, 28, 0x1f6b3a, 0.95)
+        .setOrigin(0, 0)
+        .setDepth(21)
+        .setStrokeStyle(1, 0xffffff, 0.22)
+        .setInteractive({ useHandCursor: true });
+      this.upPrimaryText = this.add
+        .text(px + 14 + 65, py + 208, '立即更新', {
+          fontFamily: FONT,
+          fontSize: '11px',
+          fontStyle: 'bold',
+          color: '#ffffff'
+        })
+        .setOrigin(0.5)
+        .setDepth(22);
+
+      this.upLaterBg = this.add
+        .rectangle(px + 152, py + 194, 90, 28, 0x232c3a, 0.95)
+        .setOrigin(0, 0)
+        .setDepth(21)
+        .setStrokeStyle(1, 0xffffff, 0.14)
+        .setInteractive({ useHandCursor: true });
+      this.upLaterText = this.add
+        .text(px + 152 + 45, py + 208, '稍后', { fontFamily: FONT, fontSize: '11px', color: '#cfe0ff' })
+        .setOrigin(0.5)
+        .setDepth(22);
+
+      this.upIgnoreBg = this.add
+        .rectangle(px + 250, py + 194, 156, 28, 0x1a1f28, 0.95)
+        .setOrigin(0, 0)
+        .setDepth(21)
+        .setStrokeStyle(1, 0xffffff, 0.12)
+        .setInteractive({ useHandCursor: true });
+      this.upIgnoreText = this.add
+        .text(px + 250 + 78, py + 208, '忽略此版本', { fontFamily: FONT, fontSize: '11px', color: '#8b96a5' })
+        .setOrigin(0.5)
+        .setDepth(22);
+
+      this.upPrimaryBg.on('pointerdown', () => this.onUpdatePrimary());
+      this.upLaterBg.on('pointerdown', () => this.closeUpdate());
+      this.upIgnoreBg.on('pointerdown', () => this.ignoreUpdateVersion());
+
+      this.updOpen = false;
+      this.updItems = [
+        g,
+        this.upTitle,
+        this.upSub,
+        this.upClose,
+        this.upNotes,
+        this.upBarG,
+        this.upPercent,
+        this.upTip,
+        this.upPrimaryBg,
+        this.upPrimaryText,
+        this.upLaterBg,
+        this.upLaterText,
+        this.upIgnoreBg,
+        this.upIgnoreText
+      ];
+      this.setUpdateVisible(false);
+    }
+
+    setUpdateVisible(v) {
+      this.updOpen = !!v;
+      (this.updItems || []).forEach((o) => o && o.setVisible(this.updOpen));
+      if (this.updOpen) {
+        this.renderUpdateInfo();
+        this.renderUpdateProgress();
+      }
+    }
+
+    openUpdate() {
+      if (this.settingsOpen) this.closeSettings();
+      if (this.bagOpen) this.closeBag();
+      if (RPG.api && RPG.api.setInteractive) RPG.api.setInteractive(true);
+      this.setUpdateVisible(true);
+      this.renderUpdateInfo();
+      this.renderUpdateProgress();
+      this.syncHotzone();
+    }
+
+    closeUpdate() {
+      if (!this.updOpen) return;
+      this.setUpdateVisible(false);
+      if (RPG.api && RPG.api.setInteractive) RPG.api.setInteractive(false);
+      this.syncHotzone();
+    }
+
+    /** 标题 / 副标题 / 更新说明 */
+    renderUpdateInfo() {
+      if (!this.updItems) return;
+      const st = this.updateState || {};
+      const info = st.info;
+      const cur = 'v' + (RPG.version || 'dev');
+      if (!info) {
+        this.upTitle.setText('检查更新');
+        this.upSub.setText(`当前 ${cur}`);
+        this.upNotes.setText('当前已经是最新版本。');
+        return;
+      }
+      const sizeText = info.size ? ` · 新包 ${(info.size / (1024 * 1024)).toFixed(1)} MB` : '';
+      this.upTitle.setText(`发现新版本 v${info.version}`);
+      this.upSub.setText(`当前 ${cur}${sizeText}${st.portable ? ' · 免安装版需手动下载' : ''}`);
+      const notes = String(info.notes || '').trim();
+      this.upNotes.setText(notes || '本次更新未附说明。');
+    }
+
+    /** 进度条：下载中按百分比填，完成填满 */
+    renderUpdateProgress() {
+      if (!this.upBarG) return;
+      const u = this.up;
+      const st = this.updateState || {};
+      const p = st.progress;
+      const g = this.upBarG;
+      g.clear();
+
+      if (!p) {
+        this.upTip.setText('');
+        this.upPercent.setText('');
+        this.upPrimaryText.setText(st.portable ? '打开下载页' : '立即更新');
+        return;
+      }
+
+      const bx = u.x + 14;
+      const by = u.y + 168;
+      const bw = u.w - 28;
+      const bh = 8;
+      const pct = Math.max(0, Math.min(100, Number(p.percent) || 0));
+      g.fillStyle(0x1b2434, 1).fillRoundedRect(bx, by, bw, bh, 4);
+      g.fillStyle(p.phase === 'error' ? 0xff4d4d : 0x2f9e5f, 1).fillRoundedRect(bx, by, Math.max(3, (bw * pct) / 100), bh, 4);
+
+      if (p.phase === 'done') {
+        this.upTip.setText('下载完成');
+        this.upPercent.setText('100%');
+        this.upPrimaryText.setText('立即安装');
+      } else if (p.phase === 'error') {
+        this.upTip.setText(String(p.error || '下载失败'));
+        this.upPercent.setText('');
+        this.upPrimaryText.setText('重新下载');
+      } else {
+        const mb = (n) => (Number(n) > 0 ? (Number(n) / (1024 * 1024)).toFixed(1) : '0');
+        this.upTip.setText(`下载中 ${mb(p.received)} / ${p.total ? mb(p.total) + ' MB' : '—'}`);
+        this.upPercent.setText(`${pct}%`);
+        this.upPrimaryText.setText('下载中…');
+      }
+    }
+
+    /** 主按钮：未下载→下载；下载完→安装；免安装版→打开下载页 */
+    onUpdatePrimary() {
+      const st = this.updateState || {};
+      const api = RPG.api || {};
+      if (!st.info) return;
+      if (st.portable) {
+        if (api.openUpdatePage) api.openUpdatePage(st.info.page || st.info.url);
+        this.flashPanelTip('已打开下载页：下载后覆盖原文件即可');
+        return;
+      }
+      if (st.downloading) return;
+      if (st.downloaded) {
+        this.installUpdate();
+        return;
+      }
+      if (!api.downloadUpdate) {
+        if (api.openUpdatePage) api.openUpdatePage(st.info.page || st.info.url);
+        this.flashPanelTip('当前环境不支持自动下载，已打开下载页');
+        return;
+      }
+      st.downloading = true;
+      this.renderUpdateProgress();
+      this.upTip.setText('准备下载…');
+      Promise.resolve(api.downloadUpdate(st.info))
+        .then((r) => {
+          if (!r || !r.ok) {
+            st.downloading = false;
+            this.upTip.setText(`下载失败：${(r && r.error) || '未知错误'}`);
+            this.upPrimaryText.setText('重新下载');
+          }
+        })
+        .catch(() => {
+          st.downloading = false;
+          this.upTip.setText('下载出错，请稍后重试');
+        });
+    }
+
+    /** 安装：先同步存档再退出，避免更新丢进度 */
+    installUpdate() {
+      const api = RPG.api || {};
+      if (!api.installUpdate) {
+        this.flashPanelTip('当前环境不支持自动安装');
+        return;
+      }
+      this.upTip.setText('正在存档并启动安装程序…');
+      try {
+        if (RPG.saveNow) RPG.saveNow();
+        if (api.saveSync && RPG.snapshot) api.saveSync(RPG.snapshot());
+      } catch (e) {
+        /* 存档失败也继续，主进程退出前还会再存一次 */
+      }
+      Promise.resolve(api.installUpdate())
+        .then((r) => {
+          if (!r || !r.ok) this.upTip.setText(`启动安装失败：${(r && r.error) || '未知错误'}`);
+        })
+        .catch(() => this.upTip.setText('启动安装失败'));
+    }
+
+    /** 忽略此版本：写进 config.dat，之后自动检查不再为这个版本亮红点 */
+    ignoreUpdateVersion() {
+      const st = this.updateState || {};
+      const ver = st.info && st.info.version;
+      if (ver) {
+        RPG.skipUpdateVersion = ver;
+        if (RPG.saveConfig) RPG.saveConfig();
+      }
+      this.showUpdateBadge(false);
+      this.closeUpdate();
+      this.refreshUpdateRow();
+      this.flashPanelTip(ver ? `已忽略 v${ver}，可在设置里手动检查` : '已关闭提示');
+    }
+
+    /** 设置面板里那一行「检查更新」的文字 */
+    refreshUpdateRow() {
+      if (!this.spUpdStatus) return;
+      const st = this.updateState || {};
+      const cur = 'v' + (RPG.version || 'dev');
+      let txt = '点右侧按钮检查';
+      let color = '#7d8ea3';
+      if (st.result && !st.result.ok) {
+        txt = '检查失败（网络不可用）';
+        color = '#ff9e9e';
+      } else if (st.info) {
+        txt = `发现 v${st.info.version}，点击红点更新`;
+        color = '#7ef0a2';
+      } else if (st.result && st.result.ok && !st.result.update) {
+        txt = '已是最新版本';
+        color = '#8b96a5';
+      }
+      this.spUpdStatus.setText(txt).setColor(color);
+      if (this.spUpdCur) this.spUpdCur.setText(cur);
+    }
+
+    manualCheckUpdate() {
+      const api = RPG.api || {};
+      if (!api.checkUpdate) {
+        this.flashPanelTip('当前环境不支持检查更新');
+        return;
+      }
+      if (this.spUpdStatus) this.spUpdStatus.setText('检查中…').setColor('#cfe0ff');
+      Promise.resolve(api.checkUpdate())
+        .then((r) => {
+          if (r) {
+            this.updateState.result = r;
+            if (r.ok && r.update) {
+              this.updateState.info = r.update;
+              this.updateState.portable = !!r.portable;
+              this.showUpdateBadge(true);
+            }
+          }
+          this.refreshUpdateRow();
+        })
+        .catch(() => {
+          if (this.spUpdStatus) this.spUpdStatus.setText('检查失败').setColor('#ff9e9e');
+        });
+    }
+
     // ---------- 设置面板（按需求只保留两项：AI 开关 + API Key） ----------
     buildSettings() {
       const FONT = this.FONT;
@@ -1231,7 +1673,7 @@
       const pw = 420;
       const px = Math.round((W - pw) / 2); // 20
       const py = 92;
-      const ph = 196;
+      const ph = 226;
       this.sp = { x: px, y: py, w: pw, h: ph };
       const colLabel = px + 14;
       const colRight = px + pw - 14;
@@ -1346,15 +1788,41 @@
         .text(colLabel + 62, py + 143, '切换后自动重排面板', { fontFamily: FONT, fontSize: '8px', color: '#7d8ea3' })
         .setDepth(9);
 
+      // ⑤ 检查更新：只在这里手动触发；自动检查发现新版时亮标题旁的小红点
+      this.spUpdLabel = this.add
+        .text(colLabel, py + 174, '检查更新', { fontFamily: FONT, fontSize: '11px', color: '#cfd8e3' })
+        .setDepth(9);
+      this.spUpdCur = this.add
+        .text(colLabel + 58, py + 176, '', { fontFamily: FONT, fontSize: '8px', color: '#5f6b7c' })
+        .setDepth(9);
+
+      this.spUpdBtnBg = this.add
+        .rectangle(px + pw - 96, py + 168, 82, 22, 0x243449, 0.95)
+        .setOrigin(0, 0)
+        .setDepth(9)
+        .setStrokeStyle(1, 0xffffff, 0.18)
+        .setInteractive({ useHandCursor: true });
+      this.spUpdBtnText = this.add
+        .text(px + pw - 55, py + 179, '检查更新', { fontFamily: FONT, fontSize: '9px', fontStyle: 'bold', color: '#cfe0ff' })
+        .setOrigin(0.5)
+        .setDepth(10);
+      this.spUpdBtnBg.on('pointerover', () => this.spUpdBtnBg.setFillStyle(0x2f465f, 1));
+      this.spUpdBtnBg.on('pointerout', () => this.spUpdBtnBg.setFillStyle(0x243449, 0.95));
+      this.spUpdBtnBg.on('pointerdown', () => this.manualCheckUpdate());
+
+      this.spUpdStatus = this.add
+        .text(colLabel + 116, py + 176, '', { fontFamily: FONT, fontSize: '8px', color: '#7d8ea3' })
+        .setDepth(9);
+
       this.spHint = this.add
-        .text(colLabel, py + 172, 'Enter 保存 · Esc 关闭 · AI 开启后自动战斗，并自动重铸 ⭐⭐⭐ 金/红套装', {
+        .text(colLabel, py + 202, 'Enter 保存 · Esc 关闭 · AI 开启后自动战斗，并自动重铸 ⭐⭐⭐ 金/红套装', {
           fontFamily: FONT,
           fontSize: '8px',
           color: '#8b96a5'
         })
         .setDepth(9);
       this.spStatText = this.add
-        .text(colLabel, py + 172, '', { fontFamily: FONT, fontSize: '8px', color: '#7ef0a2' })
+        .text(colLabel, py + 202, '', { fontFamily: FONT, fontSize: '8px', color: '#7ef0a2' })
         .setDepth(9);
 
       this.fieldInputs = [];
@@ -1379,6 +1847,11 @@
         this.spResetHint,
         this.spHudPosLabel,
         this.spHudPosTip,
+        this.spUpdLabel,
+        this.spUpdCur,
+        this.spUpdBtnBg,
+        this.spUpdBtnText,
+        this.spUpdStatus,
         this.spHint,
         this.spStatText
       ];
@@ -1467,6 +1940,7 @@
     }
 
     openSettings() {
+      if (this.updOpen) this.closeUpdate();
       if (this.bagOpen) this.closeBag();
       if (RPG.api && RPG.api.setInteractive) RPG.api.setInteractive(true);
       else if (RPG.api && RPG.api.toggleInteractive) RPG.api.toggleInteractive();
@@ -1719,6 +2193,7 @@
       // 挑战弹窗刚关掉的那一下（pointerdown→pointerup）不要顺带把背包点开
       if (this._lastDialogCloseAt && Date.now() - this._lastDialogCloseAt < 450) return;
       if (this.challengeMode) return; // 挑战弹窗开着时不响应背包
+      if (this.updOpen) this.closeUpdate();
       if (this.settingsOpen) this.closeSettings();
       if (this.challengeMode) this.closeChallengeDialog();
       if (RPG.api && RPG.api.setInteractive) RPG.api.setInteractive(true);
@@ -2641,6 +3116,18 @@
       // 设置面板打开时整块都可点
       if (this.settingsOpen && this.sp) {
         rects.push({ x: this.sp.x, y: this.sp.y, w: this.sp.w, h: this.sp.h });
+      }
+      // 更新面板打开时整块可点；红点本身也要能点
+      if (this.updOpen && this.up) {
+        rects.push({ x: this.up.x, y: this.up.y, w: this.up.w, h: this.up.h });
+      }
+      if (this.updBadge && this.updBadge.visible) {
+        rects.push({
+          x: Math.round(this.updBadge.x - 7),
+          y: Math.round(this.updBadge.y - 7),
+          w: 14,
+          h: 14
+        });
       }
       // 背包打开时整块都可点（格子 / 卸下 / 商店 / 设置按钮）
       if (this.bagOpen && this.bag) {

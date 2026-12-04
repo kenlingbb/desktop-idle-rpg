@@ -48,6 +48,27 @@ contextBridge.exposeInMainWorld('rpgAPI', {
     ipcRenderer.on('interactive-changed', handler);
     return () => ipcRenderer.removeListener('interactive-changed', handler);
   },
+  // ---------- 更新检查（B 方案） ----------
+  checkUpdate: () => ipcRenderer.invoke('rpg:check-update'),
+  getUpdateState: () => ipcRenderer.invoke('rpg:get-update-state'),
+  downloadUpdate: (info) => ipcRenderer.invoke('rpg:download-update', info),
+  installUpdate: () => ipcRenderer.invoke('rpg:install-update'),
+  openUpdatePage: (url) => ipcRenderer.send('rpg:open-update-page', url),
+  onUpdateAvailable: (cb) => {
+    const handler = (_event, payload) => cb(payload);
+    ipcRenderer.on('update-available', handler);
+    return () => ipcRenderer.removeListener('update-available', handler);
+  },
+  onUpdateProgress: (cb) => {
+    const handler = (_event, payload) => cb(payload);
+    ipcRenderer.on('update-progress', handler);
+    return () => ipcRenderer.removeListener('update-progress', handler);
+  },
+  onUpdateCheckResult: (cb) => {
+    const handler = (_event, payload) => cb(payload);
+    ipcRenderer.on('update-check-result', handler);
+    return () => ipcRenderer.removeListener('update-check-result', handler);
+  },
   // ---------- 局域网组队 ----------
   netSnapshot: () => ipcRenderer.invoke('rpg:net-snapshot'),
   netCreate: (opts) => ipcRenderer.invoke('rpg:net-create', opts),

@@ -1,8 +1,9 @@
-const { app, BrowserWindow, ipcMain, globalShortcut, screen, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, globalShortcut, screen, dialog, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { LanRoom, MAX_PLAYERS } = require('./main-net');
 const { EncStore } = require('./main-save');
+const updater = require('./main-update');
 
 /** 窗口高度不变 */
 const WIN_H = 340;
@@ -303,9 +304,13 @@ function registerShortcuts() {
 }
 
 // ---------- 局域网组队（UDP socket 固定在主进程，渲染层只通过 IPC 交互） ----------
-const lanRoom = new LanRoom((payload) => {
-  if (win && !win.isDestroyed()) win.webContents.send('net-event', payload);
-});
+const lanRoom = new LanRoom(
+  (payload) => {
+    if (win && !win.isDestroyed()) win.webContents.send('net-event', payload);
+  },
+  // 握手时带上本机版本，两端不一致直接拒绝入房
+  { version: app.getVersion() }
+);
 
 // ---------- IPC：加密存档 ----------
 // 读存档：把两类失败分开处理
@@ -538,6 +543,136 @@ ipcMain.on('rpg:save-and-quit', (_e, data) => {
   app.quit();
 });
 
+// ---------- 更新检查（B 方案：检查 + 一键下载 + 玩家确认安装） ----------
+// 只负责"发现新版 + 下载好安装包"，安装永远由玩家点按钮触发，不做静默更新。
+const UPDATE_FIRST_DELAY_MS = 8000; // 启动后 8 秒查一次（避开启动高峰）
+const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000; // 之后每 6 小时一次
+let updateTimer = null;
+let lastUpdateResult = null; // 最近一次检查结果（设置面板要显示）
+let pendingInstaller = null; // 已下载并通过校验的安装包路径
+let downloading = false;
+
+/** 更新信息地址：RPG_UPDATE_URL 用于本地联调，打包后走仓库里的 update.json */
+function updateUrl() {
+  return process.env.RPG_UPDATE_URL || updater.DEFAULT_UPDATE_URL;
+}
+
+/** 免安装版（electron-builder portable）会注入这个环境变量，它没法替换自身 */
+function isPortableBuild() {
+  return !!process.env.PORTABLE_EXECUTABLE_FILE || !!process.env.PORTABLE_EXECUTABLE_DIR;
+}
+
+function sendUpdate(channel, payload) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+}
+
+/**
+ * 检查更新
+ * @param {{manual?:boolean}} opts manual=true 时：忽略"已忽略版本"、并且无论有没有新版都回报结果
+ */
+async function checkUpdateNow(opts = {}) {
+  const manual = !!opts.manual;
+  const res = await updater.checkUpdate({ currentVersion: app.getVersion(), url: updateUrl() });
+  const portable = isPortableBuild();
+  lastUpdateResult = {
+    ok: res.ok,
+    current: res.current || app.getVersion(),
+    update: res.update || null,
+    forced: !!res.forced,
+    error: res.error || '',
+    portable,
+    at: Date.now(),
+    manual
+  };
+
+  if (!res.ok) {
+    // 网络不通：静默，只有玩家手动点的时候才回一句"检查失败"
+    if (manual) sendUpdate('update-check-result', lastUpdateResult);
+    return lastUpdateResult;
+  }
+
+  if (!res.update) {
+    if (manual) sendUpdate('update-check-result', lastUpdateResult);
+    return lastUpdateResult;
+  }
+
+  // 「忽略此版本」：自动检查时不再打扰，手动检查仍会显示
+  const skipped = String(readUserConfig().skipUpdateVersion || '');
+  if (!manual && skipped && skipped === res.update.version) return lastUpdateResult;
+
+  sendUpdate('update-available', {
+    update: res.update,
+    current: res.current,
+    forced: !!res.forced,
+    portable
+  });
+  return lastUpdateResult;
+}
+
+function startUpdateTimer() {
+  if (updateTimer) return;
+  // 开发时不自动查（除非显式指了测试地址），免得每次 npm start 都去打 GitHub
+  if (!app.isPackaged && !process.env.RPG_UPDATE_URL) return;
+  setTimeout(() => {
+    checkUpdateNow().catch(() => {});
+  }, UPDATE_FIRST_DELAY_MS);
+  updateTimer = setInterval(() => {
+    checkUpdateNow().catch(() => {});
+  }, UPDATE_INTERVAL_MS);
+  updateTimer.unref && updateTimer.unref();
+}
+
+ipcMain.handle('rpg:check-update', () => checkUpdateNow({ manual: true }));
+
+// 渲染层启动时补拉一次：自动检查可能比 HUD 就绪更早，事件会丢，这里给它兜底
+ipcMain.handle('rpg:get-update-state', () => {
+  if (!lastUpdateResult) return null;
+  return lastUpdateResult;
+});
+
+ipcMain.handle('rpg:download-update', async (_e, info) => {
+  if (downloading) return { ok: false, error: '正在下载中' };
+  const target = info && typeof info === 'object' ? info : lastUpdateResult && lastUpdateResult.update;
+  if (!target || !target.url) return { ok: false, error: '没有可下载的新版本' };
+  if (isPortableBuild()) return { ok: false, error: 'portable', message: '免安装版请手动下载覆盖' };
+
+  downloading = true;
+  const destPath = updater.defaultDestPath(target.version);
+  try {
+    const r = await updater.downloadUpdate({
+      url: target.url,
+      destPath,
+      sha256: target.sha256,
+      size: target.size,
+      onProgress: (p) => sendUpdate('update-progress', Object.assign({ phase: 'downloading' }, p))
+    });
+    if (!r.ok) {
+      sendUpdate('update-progress', { phase: 'error', error: r.error || '下载失败' });
+      return { ok: false, error: r.error || '下载失败' };
+    }
+    pendingInstaller = r.path;
+    sendUpdate('update-progress', { phase: 'done', percent: 100, path: r.path });
+    return { ok: true, path: r.path };
+  } finally {
+    downloading = false;
+  }
+});
+
+/** 玩家点「立即安装」：先存档（渲染层会先调 saveSync）再拉起安装包退出 */
+ipcMain.handle('rpg:install-update', () => {
+  if (!pendingInstaller) return { ok: false, error: '安装包还没下载好' };
+  const r = updater.runInstaller(pendingInstaller);
+  if (!r.ok) return r;
+  // 给渲染层 300ms 把确认提示刷出来，再退出让安装器接管
+  setTimeout(() => app.quit(), 300);
+  return { ok: true };
+});
+
+ipcMain.on('rpg:open-update-page', (_e, url) => {
+  const target = /^https?:\/\//i.test(String(url || '')) ? String(url) : 'https://github.com/kenlingbb/desktop-idle-rpg/releases';
+  shell.openExternal(target).catch(() => {});
+});
+
 // ---------- App 生命周期 ----------
 // RPG_ALLOW_MULTI=1 时跳过单实例锁，方便在同一个桌面开两个实例做组队联调
 const allowMulti = process.env.RPG_ALLOW_MULTI === '1';
@@ -556,6 +691,7 @@ if (!allowMulti && !app.requestSingleInstanceLock()) {
     WIN_W = layout.width;
     createWindow();
     registerShortcuts();
+    startUpdateTimer();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

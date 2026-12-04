@@ -42,7 +42,7 @@ if ($SkipTests) {
   Write-Host "`n[4/4] 测试：已跳过（-SkipTests）" -ForegroundColor Yellow
 } else {
   Write-Host "`n[4/4] 测试"
-  foreach ($t in @('test-affix.js', 'test-save.js', 'test-lan.js')) {
+  foreach ($t in @('test-affix.js', 'test-save.js', 'test-lan.js', 'test-update.js')) {
     $out = & node $t 2>&1
     $code = $LASTEXITCODE
     $summary = ($out | Select-Object -Last 1)
@@ -84,4 +84,43 @@ Write-Host "`n打包完成，产物：" -ForegroundColor Green
 Get-ChildItem 'release' -Filter '*.exe' | ForEach-Object {
   Write-Host ("  {0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB)) -ForegroundColor White
 }
-Write-Host "`n下一步：git add -A; git commit -m `"release: v$ver`"; git push" -ForegroundColor Cyan
+
+# 7. 生成 update.json —— 客户端检查更新的唯一数据源
+#    安装包地址指向 GitHub Releases 的固定命名，所以先把 exe 上传到 Releases 对应 tag，推送 update.json 后玩家才拿得到
+$setup = Get-ChildItem 'release' -Filter "DesktopIdleRPG-Setup-$ver.exe" | Select-Object -First 1
+if ($setup) {
+  $sha = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
+  $notes = ''
+  $m = [regex]::Match($cl, "(?ms)^##\s+$ver[^\r\n]*\r?\n(.*?)(?=^##\s|\z)")
+  if ($m.Success) {
+    $notes = (($m.Groups[1].Value -split "\r?\n") |
+      ForEach-Object { $_.Trim() } |
+      Where-Object { $_ -ne '' } |
+      ForEach-Object { $_ -replace '^[-*]\s*', '' }) -join "`n"
+  }
+  if (-not $notes) { $notes = "v$ver 更新" }
+
+  $obj = [ordered]@{
+    version    = $ver
+    pubDate    = (Get-Date -Format 'yyyy-MM-dd')
+    notes      = $notes
+    url        = "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v$ver/DesktopIdleRPG-Setup-$ver.exe"
+    page       = 'https://github.com/kenlingbb/desktop-idle-rpg/releases'
+    size       = $setup.Length
+    sha256     = $sha
+    minVersion = $null
+  }
+  $json = $obj | ConvertTo-Json -Depth 4
+  $outFile = Join-Path $root 'update.json'
+  [System.IO.File]::WriteAllText($outFile, $json, (New-Object System.Text.UTF8Encoding($false)))
+  Write-Host "`n已生成 update.json（v$ver，$([math]::Round($setup.Length / 1MB, 1)) MB）：" -ForegroundColor Green
+  Write-Host "  $outFile" -ForegroundColor White
+  Write-Host "  sha256 $sha" -ForegroundColor DarkGray
+} else {
+  Write-Host "`n[!!] 没找到 release\DesktopIdleRPG-Setup-$ver.exe，update.json 未生成" -ForegroundColor Red
+}
+
+Write-Host "`n下一步（顺序不能换）：" -ForegroundColor Cyan
+Write-Host "  1. 把 release\DesktopIdleRPG-Setup-$ver.exe 上传到 GitHub Releases 的 tag v$ver" -ForegroundColor White
+Write-Host "  2. git add update.json package.json CHANGELOG.md; git commit -m `"release: v$ver`"; git push" -ForegroundColor White
+Write-Host "  3. 确认 https://raw.githubusercontent.com/kenlingbb/desktop-idle-rpg/master/update.json 已是新版本" -ForegroundColor White
