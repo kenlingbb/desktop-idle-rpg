@@ -1,10 +1,13 @@
 {
-    "version":  "1.1.9",
+    "version":  "1.1.10",
     "pubDate":  "2026-12-04",
-    "notes":  "调整\n**更新检查再加一层自家兜底**：主源 raw 和 jsDelivr 都拉不到时，改读阿里云 OSS 上的 `update.json`（国内直连，实测 100ms 内返回）。三层依次尝试，全失败才静默跳过\nOSS 放在最后一位，避免哪天忘记同步导致玩家被挡在旧版本上",
-    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.9/DesktopIdleRPG-Setup-1.1.9.exe",
+    "notes":  "调整\n**安装包下载源换成阿里云 OSS**：国内实测 15 MB/s，132 MB 的包 10 秒左右下完（原来走 GitHub，国内常见几十 KB/s）\n`update.json` 新增 `urlBackup` 字段：OSS 下载失败自动换 GitHub 备用源，两边都有就不会下不到\n检查更新改成三个源并行去问、取版本号最高的那个，正常 1 秒内出结果，也不会被某个源的旧缓存挡住\n发版脚本会把 `update.json` 和安装包一起同步到 OSS",
+    "url":  "https://didr-update.oss-cn-beijing.aliyuncs.com/DesktopIdleRPG-Setup-1.1.10.exe",
+    "urlBackup":  [
+                      "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.10/DesktopIdleRPG-Setup-1.1.10.exe"
+                  ],
     "page":  "https://github.com/kenlingbb/desktop-idle-rpg/releases",
-    "size":  138611797,
-    "sha256":  "8451efca11158ea6d0d3808ef7d80781a556dd3bf9de7743c847dddc77b48f67",
+    "size":  138612364,
+    "sha256":  "e585805ddc87f28849367c160845b53ea7f33f3c80e69ddb21e12eaef9de4f6a",
     "minVersion":  null
 }
