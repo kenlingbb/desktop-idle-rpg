@@ -1,10 +1,10 @@
 {
-    "version":  "1.1.7",
+    "version":  "1.1.8",
     "pubDate":  "2026-12-04",
-    "notes":  "新增\n**角色抽取记录**：第一次抽到的角色会加密记在本机（`roll.dat`，另存一份影子副本在 `%APPDATA%\\.didr\\`）。即使手动删掉存档文件重进，也只会沿用原来的角色，隐藏角色（隐龙）不会因为删档被反复重抽\n记录里同时保留「抽到过的角色」列表，后续做角色图鉴可以直接用\n调整\n删档后新建的存档会带上锁定角色，等级仍是 1 级，其余数值按新档初始化",
-    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.7/DesktopIdleRPG-Setup-1.1.7.exe",
+    "notes":  "调整\n**更新检查加了兜底线路**：主源 `raw.githubusercontent.com` 拉不到时，自动换用 jsDelivr 镜像再试一次。国内网络下 raw 时常连不上，两条线路走不同 CDN，能互相救场\nupdate.json 两个源都失败时依然静默跳过，不弹错误框，不影响挂机\n修复\n各类存档的明文调试图分开命名（`save_debug` / `config_debug` / `roll_debug`），不再互相覆盖",
+    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.8/DesktopIdleRPG-Setup-1.1.8.exe",
     "page":  "https://github.com/kenlingbb/desktop-idle-rpg/releases",
-    "size":  138610993,
-    "sha256":  "713b3635c078a40520f04fc0c9a339882a6557fd9d22e0ca4b2c41eb1fbb6726",
+    "size":  138611571,
+    "sha256":  "25b5c5f6d955dacb18a5982e6dc08392b232f9250be265b72590f89b66c4bffa",
     "minVersion":  null
 }
