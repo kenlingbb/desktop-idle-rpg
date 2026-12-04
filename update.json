@@ -1,0 +1,10 @@
+{
+    "version":  "1.1.0",
+    "pubDate":  "2026-12-04",
+    "notes":  "新增\n检查更新：启动 8 秒后自动检查一次，之后每 6 小时一次；发现新版时标题旁亮小红点，点开可看更新说明、一键下载并安装\n设置面板新增「检查更新」一行，显示当前版本和检查结果，可随时手动检查\n安装包下载后自动校验 sha256，校验不过直接丢弃，不会拉起坏包\n局域网组队加入版本校验：两端版本不一致直接拒绝入房，并提示双方先升级到同一版本\n调整\n「忽略此版本」会把版本号记进配置，之后自动检查不再为这个版本亮红点（手动检查仍能看到）\n免安装版不支持自动替换自身，发现新版时只提供「打开下载页」\n网络不通时检查更新完全静默，不弹错误框",
+    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.0/DesktopIdleRPG-Setup-1.1.0.exe",
+    "page":  "https://github.com/kenlingbb/desktop-idle-rpg/releases",
+    "size":  138609782,
+    "sha256":  "3f2340d0720c78bf02f38d3c63edd579ad1b78784ddd5513c922216b7448a819",
+    "minVersion":  null
+}
