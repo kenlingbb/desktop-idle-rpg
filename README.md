@@ -1,9 +1,27 @@
-# Desktop Idle RPG（Phaser 3 + Electron 透明桌面挂机 Demo）
+# Desktop Idle RPG（Phaser 3 + Electron 桌面挂机 RPG）
 
-一个"贴在桌面上的"迷你挂机 RPG：窗口全透明、无边框、始终置顶、默认鼠标穿透，
-角色贴在桌面右下角自动打史莱姆，自动升级、拿金币，进度自动存档并结算离线收益。
+一个"贴在桌面上"的透明小 RPG：窗口无边框、始终置顶、默认鼠标穿透，角色在桌面角落自己打怪升级。
+四职业盲盒（铁甲卫 / 疾风客 / 济世医 / 稀有隐龙）、纸片人小怪、套装掉落与重铸、关卡词缀 + BOSS 词条、
+最多 4 人局域网组队、可接大模型的 AI 策略代理、加密存档与离线收益，还带"一键检查更新"。
 
 ![preview](docs/preview.png)
+
+## 能玩到什么
+
+- **透明桌面挂机**：不挡工作、不抢焦点，`Ctrl + Alt + H` 随时嗑药，`Ctrl + Alt + P` 换停靠角（右下 / 左下 / 左上）
+- **四职业盲盒**：铁甲卫 / 疾风客 / 济世医 各 33%，稀有【隐龙】1%，被动全程跟随
+- **四职业技能**：铁壁 / 瞬斩 / 圣愈 / 敛财，各有独立动效（下图从左到右、自上而下）
+- **装备系统**：白 → 绿 → 蓝 → 紫 → 金 → 红 六档品级，星级对比，只有 ⭐⭐⭐ 的金/红才给重铸入口
+- **关卡与词缀**：狂暴 / 迅捷 / 枯败 / 贫瘠 四种关卡词缀；BOSS 关另有分组互斥的词条（回血 / 减疗 / 召小怪）
+- **局域网组队**：同一局域网最多 4 人，关卡、BOSS、阵亡状态同步，金币和装备各算各的
+- **AI 策略代理**：填火山方舟 API Key 后自动喝药、放技能、换装、重铸，BOSS 战给出保守/强攻/撤退决策
+- **存档与更新**：进度加密落盘（AES-256-GCM），启动结算离线收益；启动 + 每 6 小时检查新版本，标题旁小红点一键下载
+
+![skills](docs/skills_motion_4x2.png)
+
+设置面板（AI 开关 / API Key / 重置存档 / HUD 位置 / 检查更新）：
+
+![settings](docs/settings.png)
 
 ## 授权
 
@@ -744,7 +762,7 @@ desktop-idle-rpg/
 │   └── *.ps1            # 美术切图、动效条幅、表格图等一次性生成脚本（留档可复现）
 ├── build/               # 打包资源：icon.ico（多尺寸） / icon.png（1024 源图）
 ├── release/             # 打包产物（已 gitignore）：安装包 / 免安装版 / win-unpacked
-├── docs/                # preview.png（README 用）+ 两张动效总览图；其余验证截图在 docs/_shots/（不入库）
+├── docs/                # preview.png（README 主图）/ settings.png（设置面板）/ skills_motion_4x2.png（四职业技能动效）；验证截图在 docs/_shots/（不入库）
 ├── src/
 │   ├── config.js        # ← 战斗数值总开关：CONFIG（节奏/怪物/回血/经验金币区间 + ai 分组）
 │   ├── ai.js            # ← AI 策略代理：本地固定逻辑 + 真实 fetch 高层战术（动态频率、签名跳过）
@@ -786,7 +804,7 @@ desktop-idle-rpg/
 
 ## 已知取舍
 
-- 这是"最小 Demo"：没有打包配置（electron-builder）、没有图标、没有代码签名。
+- 打包版已经能用：electron-builder 出 NSIS 安装包 + 免安装单文件 + 图标，**只差代码签名**，首次运行 Windows 会提示"Windows 已保护你的电脑"。
 - 挂了多显示器时固定在主显示器选定角，想跟随鼠标所在屏幕可改成 `screen.getDisplayNearestPoint(screen.getCursorScreenPoint())`。
 - 窗口尺寸与定位只在 `main.js` 的 `WIN_W/WIN_H` + `computeBounds()` 里定义：当前 460×340，
   `x = 屏幕宽 - 460 - margin`，`y = 工作区底 - 340`（横向按整屏 `bounds`、纵向按可用工作区 `workArea`，
