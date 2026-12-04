@@ -42,7 +42,7 @@ if ($SkipTests) {
   Write-Host "`n[4/4] 测试：已跳过（-SkipTests）" -ForegroundColor Yellow
 } else {
   Write-Host "`n[4/4] 测试"
-  foreach ($t in @('test-affix.js', 'test-save.js', 'test-lan.js', 'test-update.js')) {
+  foreach ($t in @('test-affix.js', 'test-save.js', 'test-lan.js', 'test-update.js', 'test-autopotion.js')) {
     $out = & node $t 2>&1
     $code = $LASTEXITCODE
     $summary = ($out | Select-Object -Last 1)

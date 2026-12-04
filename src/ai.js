@@ -205,25 +205,15 @@
   }
 
   // ---------- 4. 本地底层逻辑（固定写死，不调用大模型） ----------
-  // 自动嗑药 + 技能冷却好了就用（SP 不够先喝蓝瓶）；普攻/攻击节奏仍由 BattleScene 自动跑
+  // 技能冷却好了就用；喝药交给独立的 RPG.AutoPotion（不依赖 AI 开关，避免两处重复嗑药）
   function localTick() {
     if (!cfg().enableAi) return;
     const s = RPG.state;
     if (!s || !(s.hp > 0)) return;
     try {
-      const maxHp = RPG.Stats ? RPG.Stats.maxHpFor(s.level) : 0;
-      const hpPct = maxHp > 0 ? Math.round((s.hp / maxHp) * 100) : 0;
-      if (maxHp > 0 && s.hp / maxHp <= 0.45 && RPG.Potion) {
-        const r = RPG.Potion.usePotion('hp');
-        if (r && r.ok && RPG.AiLog) RPG.AiLog.push(`自动嗑药 ${hpPct}%`);
-      }
       const sk = RPG.Skills;
       if (sk && sk.def() && sk.cooldownLeft() <= 0) {
         const cost = sk.spCost();
-        if ((Number(s.sp) || 0) < cost && RPG.Potion) {
-          const rs = RPG.Potion.usePotion('sp');
-          if (rs && rs.ok && RPG.AiLog) RPG.AiLog.push('喝蓝瓶补 SP');
-        }
         if ((Number(s.sp) || 0) >= cost) {
           const r = sk.activate();
           if (r && r.ok && RPG.AiLog) {

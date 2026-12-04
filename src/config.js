@@ -266,6 +266,13 @@
       aiFastIntervalMs: 5000, // 检测到 BOSS / 队友或自己残血时切 5 秒高频
       aiSlowIntervalMs: 30000,
       autoReforgeByAi: true // AI 开启即自动重铸（只对 ⭐⭐⭐ 金/红套装动手，其余一律不碰）
+    },
+
+    // ---------- 自动喝药（不依赖 AI 开关，背包有药就会自己喝） ----------
+    autoPotion: {
+      enabled: true, // 设置面板里的「自动喝药」开关（存 config.dat）
+      hpPct: 0.6, // 血量 ≤ 这个比例就喝红瓶
+      checkMs: 1000 // 检查节拍（毫秒），红/蓝各有 12 秒独立冷却
     }
   };
 })();

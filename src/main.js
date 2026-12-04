@@ -130,14 +130,16 @@
     }
   };
 
-  /** 用户配置落盘：AI 开关 + API Key + HUD 位置 单独进 config.dat（不跟游戏进度混在一起） */
+  /** 用户配置落盘：AI 开关 + API Key + HUD 位置 + 自动喝药 单独进 config.dat（不跟游戏进度混在一起） */
   RPG.saveConfig = () => {
     const ai = (RPG.CONFIG && RPG.CONFIG.ai) || {};
+    const auto = (RPG.CONFIG && RPG.CONFIG.autoPotion) || {};
     const payload = {
       enableAi: !!ai.enableAi,
       apiKey: String(ai.apiKey || ''),
       hudCorner: String(RPG.hudCorner || 'bottom-right'),
-      skipUpdateVersion: String(RPG.skipUpdateVersion || '')
+      skipUpdateVersion: String(RPG.skipUpdateVersion || ''),
+      autoPotion: auto.enabled !== false
     };
     try {
       return Promise.resolve(api.saveConfig ? api.saveConfig(payload) : false);
@@ -281,6 +283,10 @@
       if (typeof userCfg.skipUpdateVersion === 'string') {
         RPG.skipUpdateVersion = userCfg.skipUpdateVersion;
       }
+      // 自动喝药开关（默认开）
+      if (typeof userCfg.autoPotion === 'boolean' && RPG.CONFIG.autoPotion) {
+        RPG.CONFIG.autoPotion.enabled = userCfg.autoPotion;
+      }
     }
     RPG.hudCorner = RPG.hudCorner || 'bottom-right';
     // 老存档里若还留着 aiApiKey，兼容回灌一次（满足"老档能继续用"）
@@ -314,6 +320,9 @@
 
     // AI 策略代理：本机逻辑固定，高层战术按动态频率调用（未填 Key 时保持关闭）
     if (RPG.AI) RPG.AI.init();
+
+    // 自动喝药：独立于 AI 开关，背包里有红/蓝就按阈值自己喝
+    if (RPG.AutoPotion) RPG.AutoPotion.start();
 
     // 局域网组队：订阅主进程的 net-event，维护房间状态
     if (RPG.Party) RPG.Party.init();

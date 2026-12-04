@@ -1772,12 +1772,27 @@
       this.spResetBg.on('pointerout', () => this.spResetBg.setFillStyle(0x8b1d1d, 0.55));
       this.spResetBg.on('pointerdown', () => this.resetSave());
 
-      this.spResetHint = this.add
-        .text(colLabel + 106, py + 110, '清空全部进度并重新随机角色', {
-          fontFamily: FONT,
-          fontSize: '8px',
-          color: '#8b96a5'
-        })
+      // （重置存档按钮右侧不再放说明文字，腾出位置给「自动喝药」开关）
+
+      // ③.5 自动喝药（独立于 AI 开关：背包里有红/蓝就按阈值自己喝）
+      this.spAutoLabel = this.add
+        .text(px + 126, py + 109, '自动喝药', { fontFamily: FONT, fontSize: '11px', color: '#cfd8e3' })
+        .setDepth(9);
+      this.spAutoG = this.add.graphics().setDepth(9);
+      this.spAutoHit = this.add
+        .rectangle(px + 186, py + 106, 46, 22, 0xffffff, 0.001)
+        .setOrigin(0, 0)
+        .setDepth(10)
+        .setInteractive({ useHandCursor: true });
+      this.spAutoHit.on('pointerdown', () => {
+        if (!RPG.AutoPotion) return;
+        const next = !RPG.AutoPotion.isEnabled();
+        RPG.AutoPotion.setEnabled(next);
+        this.refreshAutoSwitch();
+        this.flashPanelTip(next ? '自动喝药已开启：有红/蓝瓶就自己喝' : '自动喝药已关闭：需要手动嗑药');
+      });
+      this.spAutoState = this.add
+        .text(px + 240, py + 110, '', { fontFamily: FONT, fontSize: '8px', color: '#7ef0a2' })
         .setDepth(9);
 
       // ④ HUD 位置（右下角 / 左下角 / 左上角）：存 config.dat，切换后窗口与面板一起换角
@@ -1844,7 +1859,10 @@
         this.spSaveText,
         this.spResetBg,
         this.spResetText,
-        this.spResetHint,
+        this.spAutoLabel,
+        this.spAutoG,
+        this.spAutoHit,
+        this.spAutoState,
         this.spHudPosLabel,
         this.spHudPosTip,
         this.spUpdLabel,
@@ -1935,6 +1953,7 @@
       }
       if (this.settingsOpen) {
         this.refreshAiSwitch();
+        this.refreshAutoSwitch();
       }
       this.setHintVisible(this.pointerOnCanvas && !this.settingsOpen);
     }
@@ -2609,6 +2628,33 @@
 
     // 自动重铸没有独立开关了：AI 开启即自动重铸（只动 ⭐⭐⭐ 金/红），这里只保留一个空实现兼容旧调用
     refreshAiReforge() {}
+
+    refreshAutoSwitch() {
+      if (!this.spAutoG) return;
+      const px = this.sp.x;
+      const py = this.sp.y;
+      const on = !!(RPG.AutoPotion && RPG.AutoPotion.isEnabled());
+      const bgX = px + 186;
+      const bgY = py + 106;
+      const bgW = 46;
+      const bgH = 22;
+
+      this.spAutoG.clear();
+      this.spAutoG.fillStyle(on ? 0x1f4d33 : 0x2f3b4d, 1);
+      this.spAutoG.fillRoundedRect(bgX, bgY, bgW, bgH, 11);
+      this.spAutoG.lineStyle(1, 0xffffff, 0.22).strokeRoundedRect(bgX, bgY, bgW, bgH, 11);
+      const knobX = bgX + (on ? bgW - 11 : 11);
+      this.spAutoG.fillStyle(on ? 0x7ef0a2 : 0x8b96a5, 1);
+      this.spAutoG.fillCircle(knobX, bgY + bgH / 2, 8);
+
+      const hpPct = Math.round((((RPG.CONFIG || {}).autoPotion || {}).hpPct || 0.6) * 100);
+      this.spAutoState.setText(on ? `开 · 红≤${hpPct}% / 蓝缺SP` : '关（手动嗑药）');
+      this.spAutoState.setColor(on ? '#7ef0a2' : '#8b96a5');
+      this.spAutoState.setPosition(px + 240, py + 110);
+
+      this.spAutoG.setVisible(this.settingsOpen);
+      this.spAutoState.setVisible(this.settingsOpen);
+    }
 
     refreshAiSwitch() {
       if (!this.spAiSwitchG) return;

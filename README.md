@@ -15,7 +15,7 @@
 
 **不用编译，直接下 exe 双击就能玩：**
 
-👉 **[DesktopIdleRPG-Setup-1.1.0.exe](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.0/DesktopIdleRPG-Setup-1.1.0.exe)**（132 MB）
+👉 **[DesktopIdleRPG-Setup-1.1.1.exe](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.1/DesktopIdleRPG-Setup-1.1.1.exe)**（132 MB）
 
 安装包，可选安装目录，自动建桌面 + 开始菜单快捷方式；装好后程序自己带「检查更新」，以后有新版本不用再回来手动下。
 
@@ -106,7 +106,7 @@ npm run dist               # 产出安装包（NSIS），输出到 release/
 | 文件 | 内容 |
 | --- | --- |
 | `save.dat` | 游戏进度：角色类型 `characterId`、是否稀有隐龙、昵称 `playerName`、当前关卡 `currentStage`、本关击杀 `stageKillProgress`、金币 `gold`、背包套装数组 `inventory`、红瓶 `potionHp` / 蓝瓶 `potionSp`（另外仍完整保留 `RPG.snapshot()` 的其余字段：等级/经验/击杀数/血量/离线时间戳/已装备套装等，否则离线收益与等级会丢） |
-| `config.dat` | 用户配置：AI 开关 `enableAi`、AI API Key `apiKey` |
+| `config.dat` | 用户配置：AI 开关 `enableAi`、AI API Key `apiKey`、HUD 位置 `hudCorner`、忽略的版本 `skipUpdateVersion`、自动喝药 `autoPotion` |
 
 **加密方案**：AES-256-GCM。32 字节密钥**硬编码在 Electron 主进程**（`main-save.js` 顶部常量 `KEY`），渲染层拿不到也解不开；每次保存用 `crypto.randomBytes(12)` 生成新 IV。文件结构固定：
 
@@ -145,13 +145,23 @@ npm run dist               # 产出安装包（NSIS），输出到 release/
 
 入口：点右侧 HUD 底部【背包】→ 背包弹窗底部左侧的【设置】按钮（原先的 `Ctrl + Alt + D` 组合键与旧设置面板已删除）。
 
-面板居中弹在画布上半部分（`420×196`，`y=92`，见 `HudScene.buildSettings()`），**三项**：
+面板居中弹在画布上半部分（`420×226`，`y=92`，见 `HudScene.buildSettings()`），**五项**：
 
 | 项 | 说明 |
 | --- | --- |
 | AI 代理 开关 | 胶囊滑块：`CONFIG.ai.apiKey` 为空时显示 `禁用（需填 API Key）`（灰、点了只飘红字提示先填 Key）；有 Key 后点击即 `RPG.AI.setEnabled(true/false)`，状态文字为 `开（自动战斗 / 自动重铸）` 或 `关（手动操作）` |
 | API Key | 一个 DOM `<input>`（宽 230），保存时写 `CONFIG.ai.apiKey` 并 `RPG.saveConfig()`（进 `config.dat`）；`Enter` 保存、`Esc` 关闭 |
 | 重置存档 | 红色按钮，游戏内唯一主动新建存档入口：主进程二次强确认 → 旧档挪成 `save.dat.reset-<时间>.bak` → 页面重载重新随机抽角色（详见上方「加密存档」） |
+| 自动喝药 | 胶囊滑块，**和 AI 开关无关**：开着就由 `RPG.AutoPotion` 每秒检查一次，血量 ≤ `autoPotion.hpPct`（默认 60%）喝红瓶、SP 不够放一次技能喝蓝瓶，背包没药/冷却中/已满自动跳过。状态存 `config.dat` 的 `autoPotion` 字段 |
+| HUD 位置 / 检查更新 | 见下方各自章节 |
+
+自动喝药细节（`src/autopotion.js`）：
+
+- 独立于 AI：不填 API Key、AI 关着也照喝；AI 的本地逻辑里已不再重复嗑药，避免两处抢着喝
+- 前置判断（有没有瓶、冷却、是否满血）全部先查一遍再调 `RPG.Potion.usePotion()`，所以不会每秒刷红色提示
+- 红/蓝各自 12 秒冷却照旧；调节阈值改 `src/config.js` 的 `autoPotion.hpPct`
+- 日志：`[potion-auto] 血量 32% → 自动喝红瓶` / `SP 6/18（差 12）→ 自动喝蓝瓶`
+- 自测：`node test-autopotion.js`（13 项）
 
 行为要点：
 
@@ -769,6 +779,7 @@ desktop-idle-rpg/
 ├── index.html           # 页面骨架（透明背景 + 拖动把手）
 ├── test-save.js         # 加密存档自测：node test-save.js（27 项，跑在临时目录，不碰真实存档）
 ├── test-migrate.js      # 存档兼容回归：node test-migrate.js "%APPDATA%\desktop-idle-rpg"（老档必须读得进来）
+├── test-autopotion.js   # 自动喝药自测：node test-autopotion.js（13 项，假 RPG 环境跑阈值/冷却/开关）
 ├── test-lan.js          # 组队协议联调脚本：node test-lan.js（同进程起主机+客户端跑完整流程）
 ├── CHANGELOG.md         # 每次发版的变更记录（发版预检会校验版本号是否对应）
 ├── tools/
@@ -782,6 +793,7 @@ desktop-idle-rpg/
 │   ├── config.js        # ← 战斗数值总开关：CONFIG（节奏/怪物/回血/经验金币区间 + ai 分组）
 │   ├── ai.js            # ← AI 策略代理：本地固定逻辑 + 真实 fetch 高层战术（动态频率、签名跳过）
 │   ├── ailog.js         # ← AI 决策日志缓冲：最近 12 条，供 HUD 侧边小面板展示（不写存档）
+│   ├── autopotion.js    # ← 自动喝药：红瓶按血量阈值、蓝瓶按技能 SP 缺口，独立于 AI 开关（1 秒一次）
 │   ├── party.js         # ← 渲染层组队状态：RPG.Party（建房/扫描/加入/踢人/上报血量/事件分发）
 │   ├── style.css        # 透明窗口样式
 │   ├── state.js         # 数值/升级/离线收益/存档净化（含 Inventory / Stage / Characters）
