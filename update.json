@@ -1,10 +1,10 @@
 {
-    "version":  "1.1.2",
+    "version":  "1.1.3",
     "pubDate":  "2026-12-04",
-    "notes":  "调整\n自动喝药的红瓶阈值由「血量 ≤ 60%」下调到「血量 ≤ 35%」：更省药，日常刷怪和 BOSS 战都能顾得上；设置面板会显示「开 · 红≤35% / 蓝缺SP」\n蓝瓶触发逻辑不变（SP 不够放一次技能就喝），红/蓝各自 12 秒冷却不变",
-    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.2/DesktopIdleRPG-Setup-1.1.2.exe",
+    "notes":  "新增\n设置面板标题行加了红色「退出游戏」按钮：点了先存盘再退出，不用再记快捷键\n设置面板底部提示补上「Ctrl+Alt+Q 退出」\n修复\n`quitGame()` 之前写好了但没接到任何按钮上，等于没有退出入口",
+    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.3/DesktopIdleRPG-Setup-1.1.3.exe",
     "page":  "https://github.com/kenlingbb/desktop-idle-rpg/releases",
-    "size":  138610711,
-    "sha256":  "25e4ad9c7bdd70f642440dd6a1d67b45ce6ae48664889bb8c4dc11b951d0df18",
+    "size":  138610876,
+    "sha256":  "c8579889a046afe67f1f77d43763fa2954ff4f3959d8f75423f3a2f20d504d56",
     "minVersion":  null
 }
