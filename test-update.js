@@ -88,7 +88,7 @@ function check(name, ok, extra) {
   r = await updater.checkUpdate({ currentVersion: '1.0.2', url: ['http://127.0.0.1:1/a.json', 'http://127.0.0.1:1/b.json'] });
   check('两个源都挂仍静默失败', r.ok === false && /127\.0\.0\.1:1/.test(r.error), r);
 
-  check('默认兜底源有两条线路', Array.isArray(updater.defaultMetaUrls()) && updater.defaultMetaUrls().length === 2, updater.defaultMetaUrls && updater.defaultMetaUrls());
+  check('默认线路是 raw → jsDelivr → OSS 三层', Array.isArray(updater.defaultMetaUrls()) && updater.defaultMetaUrls().length === 3, updater.defaultMetaUrls && updater.defaultMetaUrls());
 
   // 下载：sha256 不匹配必须失败
   payload = '';
