@@ -1,10 +1,28 @@
 # Desktop Idle RPG（Phaser 3 + Electron 桌面挂机 RPG）
 
+[![最新版本](https://img.shields.io/github/v/release/kenlingbb/desktop-idle-rpg?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC)](https://github.com/kenlingbb/desktop-idle-rpg/releases/latest)
+[![下载量](https://img.shields.io/github/downloads/kenlingbb/desktop-idle-rpg/total?label=%E4%B8%8B%E8%BD%BD)](https://github.com/kenlingbb/desktop-idle-rpg/releases)
+[![协议](https://img.shields.io/github/license/kenlingbb/desktop-idle-rpg?label=License)](LICENSE)
+![平台](https://img.shields.io/badge/Windows-10%2F11-blue)
+
 一个"贴在桌面上"的透明小 RPG：窗口无边框、始终置顶、默认鼠标穿透，角色在桌面角落自己打怪升级。
 四职业盲盒（铁甲卫 / 疾风客 / 济世医 / 稀有隐龙）、纸片人小怪、套装掉落与重铸、关卡词缀 + BOSS 词条、
 最多 4 人局域网组队、可接大模型的 AI 策略代理、加密存档与离线收益，还带"一键检查更新"。
 
 ![preview](docs/preview.png)
+
+## 下载（Windows）
+
+**不用编译，直接下 exe 双击就能玩：**
+
+| 版本 | 说明 | 下载 |
+| --- | --- | --- |
+| 安装版 | 可选安装目录，自动建桌面 + 开始菜单快捷方式（推荐） | [**DesktopIdleRPG-Setup-1.1.0.exe**](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.0/DesktopIdleRPG-Setup-1.1.0.exe)（132 MB） |
+| 免安装版 | 单文件，双击即用，首次启动会解压到临时目录 | [**DesktopIdleRPG-Portable-1.1.0.exe**](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.0/DesktopIdleRPG-Portable-1.1.0.exe)（132 MB） |
+
+全部版本在 [**Releases 页面**](https://github.com/kenlingbb/desktop-idle-rpg/releases/latest)，更新日志见 [`CHANGELOG.md`](CHANGELOG.md)。
+
+> 未做代码签名，首次运行 Windows 会拦一下：点「更多信息 → 仍要运行」即可。
 
 ## 能玩到什么
 
