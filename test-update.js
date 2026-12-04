@@ -3,6 +3,10 @@
  * 覆盖：版本号比较、update.json 字段校验、本地假服务完整检查、局域网版本不一致拒绝入房。
  */
 const http = require('node:http');
+// 测试用独立端口，避免撞上本机正在运行的正式版游戏（固定占 41234）
+process.env.RPG_NET_PORT = process.env.RPG_NET_PORT || '42235';
+const TEST_PORT = Number(process.env.RPG_NET_PORT);
+
 const { LanRoom } = require('./main-net');
 const updater = require('./main-update');
 
@@ -155,12 +159,12 @@ function check(name, ok, extra) {
   check('主机建房', hr.ok === true, hr);
   await wait(300);
 
-  const mismatch = await oldClient.join({ address: '127.0.0.1', port: 41234, name: '老版本' });
+  const mismatch = await oldClient.join({ address: '127.0.0.1', port: TEST_PORT, name: '老版本' });
   check('旧版本被拒绝入房', mismatch && mismatch.ok === false, mismatch);
   check('拒绝原因写明版本不一致', !!(mismatch && /版本不一致/.test(mismatch.error || '')), mismatch);
   check('被拒后主机房间人数不变', host.snapshot().players.length === 1, host.snapshot().players.length);
 
-  const same = await newClient.join({ address: '127.0.0.1', port: 41234, name: '同版本' });
+  const same = await newClient.join({ address: '127.0.0.1', port: TEST_PORT, name: '同版本' });
   check('同版本正常加入', same && same.ok === true, same);
   check('主机看到 2 人', host.snapshot().players.length === 2, host.snapshot().players.length);
 
