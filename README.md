@@ -15,7 +15,7 @@
 
 **不用编译，直接下 exe 双击就能玩：**
 
-👉 **[DesktopIdleRPG-Setup-1.1.9.exe](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.9/DesktopIdleRPG-Setup-1.1.9.exe)**（132 MB）
+👉 **[DesktopIdleRPG-Setup-1.1.10.exe](https://didr-update.oss-cn-beijing.aliyuncs.com/DesktopIdleRPG-Setup-1.1.10.exe)**（132 MB）
 
 安装包，可选安装目录，自动建桌面 + 开始菜单快捷方式；装好后程序自己带「检查更新」，以后有新版本不用再回来手动下。
 

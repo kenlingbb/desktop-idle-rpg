@@ -1,4 +1,4 @@
-﻿# 发版预检 + 打包：.\tools\release.ps1
+# 发版预检 + 打包：.\tools\release.ps1
 # 检查项：版本号与 CHANGELOG 是否对得上、工作区是否干净、测试是否全绿
 # 用 -Build 才会真正打包；不加就只做检查（默认干跑，防止手滑）
 param(
@@ -119,7 +119,8 @@ if ($setup) {
     version    = $ver
     pubDate    = (Get-Date -Format 'yyyy-MM-dd')
     notes      = $notes
-    url        = "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v$ver/DesktopIdleRPG-Setup-$ver.exe"
+    url        = "https://didr-update.oss-cn-beijing.aliyuncs.com/DesktopIdleRPG-Setup-$ver.exe"
+    urlBackup  = @("https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v$ver/DesktopIdleRPG-Setup-$ver.exe")
     page       = 'https://github.com/kenlingbb/desktop-idle-rpg/releases'
     size       = $setup.Length
     sha256     = $sha
@@ -136,6 +137,7 @@ if ($setup) {
 }
 
 Write-Host "`n下一步（顺序不能换）：" -ForegroundColor Cyan
-Write-Host "  1. 把 release\DesktopIdleRPG-Setup-$ver.exe 上传到 GitHub Releases 的 tag v$ver" -ForegroundColor White
-Write-Host "  2. git add update.json package.json CHANGELOG.md; git commit -m `"release: v$ver`"; git push" -ForegroundColor White
-Write-Host "  3. 确认 https://raw.githubusercontent.com/kenlingbb/desktop-idle-rpg/master/update.json 已是新版本" -ForegroundColor White
+Write-Host "  1. pwsh tools\upload-release.ps1（上传到 GitHub Releases，作为备用下载源）" -ForegroundColor White
+Write-Host "  2. node tools\sync-oss.js pub（把 update.json + 安装包同步到 OSS，主下载源）" -ForegroundColor White
+Write-Host "  3. git add update.json package.json CHANGELOG.md; git commit -m `"release: v$ver`"; git push" -ForegroundColor White
+Write-Host "  4. 确认 https://raw.githubusercontent.com/kenlingbb/desktop-idle-rpg/master/update.json 已是新版本" -ForegroundColor White

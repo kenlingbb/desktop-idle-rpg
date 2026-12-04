@@ -125,6 +125,23 @@ function check(name, ok, extra) {
   check('下载过程有进度回调', prog.length >= 1 && prog[prog.length - 1] === 100, prog);
   try { require('node:fs').unlinkSync(dest); } catch (e) { /* ignore */ }
 
+  // 多下载源：第一个挂了自动换第二个
+  ok = await updater.downloadUpdate({
+    urls: ['http://127.0.0.1:1/none.exe', `http://127.0.0.1:${dport}/a.bin`],
+    destPath: dest,
+    sha256: goodSha,
+    size: bin.length
+  });
+  check('主下载源失败自动换备用源', ok.ok === true && ok.sha256 === goodSha, ok);
+  try { require('node:fs').unlinkSync(dest); } catch (e) { /* ignore */ }
+
+  bad = await updater.downloadUpdate({
+    urls: ['http://127.0.0.1:1/a.exe', 'http://127.0.0.1:1/b.exe'],
+    destPath: dest,
+    sha256: goodSha
+  });
+  check('所有下载源都挂时失败', bad.ok === false && /127\.0\.0\.1:1/.test(bad.error), bad);
+
   server.close();
   dlServer.close();
 

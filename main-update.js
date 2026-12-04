@@ -183,10 +183,17 @@ function normalizeMeta(raw) {
   const url = String(raw.url || '').trim();
   if (!/^https?:\/\//i.test(url)) return { ok: false, error: 'update.json 下载地址无效' };
 
+  // 备用下载源：可以是数组，也可以是单个字符串；只留合法 http(s) 地址
+  const backupUrls = (Array.isArray(raw.urlBackup) ? raw.urlBackup : raw.urlBackup ? [raw.urlBackup] : [])
+    .map((x) => String(x || '').trim())
+    .filter((x) => /^https?:\/\//i.test(x) && x !== url)
+    .slice(0, 4);
+
   const sha256 = String(raw.sha256 || '').trim().toLowerCase();
   const info = {
     version,
     url,
+    backupUrls,
     notes: typeof raw.notes === 'string' ? raw.notes.trim().slice(0, 2000) : '',
     size: Number.isFinite(Number(raw.size)) && Number(raw.size) > 0 ? Number(raw.size) : 0,
     sha256: /^[a-f0-9]{64}$/.test(sha256) ? sha256 : '',
@@ -203,10 +210,52 @@ function normalizeMeta(raw) {
  * 检查更新
  * @returns {Promise<{ok:boolean, update?:object|null, current:string, error?:string, forced?:boolean}>}
  */
+/**
+ * 三个源并行去问，最多等 waitMs 毫秒；谁先回来先用，最后取版本号最高的那个。
+ * 这样既能享受 OSS 的百毫秒级响应，又不会被某个源的旧缓存挡住新版本。
+ */
+async function fetchBestMeta(urls, waitMs = 1800) {
+  const list = (Array.isArray(urls) ? urls : [urls]).filter(Boolean);
+  const got = [];
+  let pending = list.length;
+  for (const one of list) {
+    fetchUpdateMeta([one])
+      .then((r) => {
+        if (r && r.ok) got.push({ ...r, source: one });
+      })
+      .catch(() => {})
+      .finally(() => {
+        pending -= 1;
+      });
+  }
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const deadline = Date.now() + waitMs;
+  while (Date.now() < deadline && pending > 0 && !got.length) await sleep(50);
+  // 已经拿到至少一个，再给其它源一点时间补齐（多等 600ms 或无人在跑就返回）
+  if (got.length) {
+    const grace = Date.now() + 600;
+    while (Date.now() < grace && pending > 0) await sleep(50);
+  } else {
+    // 一个都没回来：最多再等 8 秒（与单源超时一致）
+    const hard = Date.now() + 8000;
+    while (Date.now() < hard && pending > 0) await sleep(100);
+  }
+
+  if (!got.length) return { ok: false, error: '所有更新源都失败' };
+  got.sort((a, b) => {
+    try {
+      return compareVersions(b.info.version, a.info.version);
+    } catch (e) {
+      return 0;
+    }
+  });
+  return got[0];
+}
+
 async function checkUpdate({ currentVersion, url } = {}) {
   const current = String(currentVersion || '').trim();
-  // 没显式传地址时走「主源 → jsDelivr 兜底」
-  const meta = await fetchUpdateMeta(url || defaultMetaUrls());
+  const meta = url ? await fetchUpdateMeta(url) : await fetchBestMeta(defaultMetaUrls());
   if (!meta.ok) return { ok: false, current, error: meta.error };
 
   const latest = meta.info.version;
@@ -237,11 +286,27 @@ function formatSize(bytes) {
 }
 
 /**
+ * 下载安装包：url 可以是单个地址或地址数组，前一个失败自动换下一个。
+ * 失败时要清掉半截文件，所以每个源各自走一次单源下载。
+ */
+async function downloadUpdate(opts = {}) {
+  const list = [].concat(opts.urls || opts.url || []).filter((x) => typeof x === 'string' && x);
+  if (!list.length) return { ok: false, error: '缺少下载参数' };
+  const tried = [];
+  for (const one of list) {
+    const r = await downloadOne({ ...opts, url: one });
+    if (r.ok) return r;
+    tried.push(`${one} → ${r.error}`);
+  }
+  return { ok: false, error: tried.join(' | ') || '下载失败' };
+}
+
+/**
  * 下载安装包到 destPath，边写边算 sha256，边回报进度
  * @param {(p:{received:number,total:number,percent:number}) => void} onProgress 进度回调（已做节流）
  * @returns {Promise<{ok:boolean, path?:string, sha256?:string, error?:string}>}
  */
-function downloadUpdate({ url, destPath, sha256, size, onProgress, timeoutMs } = {}) {
+function downloadOne({ url, destPath, sha256, size, onProgress, timeoutMs } = {}) {
   return new Promise((resolve) => {
     if (!url || !destPath) return resolve({ ok: false, error: '缺少下载参数' });
 
@@ -366,6 +431,7 @@ module.exports = {
   parseVersion,
   compareVersions,
   fetchUpdateMeta,
+  fetchBestMeta,
   checkUpdate,
   downloadUpdate,
   defaultDestPath,

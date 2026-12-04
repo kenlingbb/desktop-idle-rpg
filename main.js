@@ -665,7 +665,8 @@ ipcMain.handle('rpg:download-update', async (_e, info) => {
   const destPath = updater.defaultDestPath(target.version);
   try {
     const r = await updater.downloadUpdate({
-      url: target.url,
+      // 主源（OSS）失败自动换 update.json 里配的备用源（GitHub）
+      urls: [target.url].concat(Array.isArray(target.backupUrls) ? target.backupUrls : []),
       destPath,
       sha256: target.sha256,
       size: target.size,
