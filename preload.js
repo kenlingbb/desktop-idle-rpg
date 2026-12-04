@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld('rpgAPI', {
   getLayout: () => ipcRenderer.invoke('rpg:get-layout'),
   // 美术素材位探测：返回哪些 PNG 真的存在（缺失的一律走占位图形，不报 404）
   assetScan: (list) => ipcRenderer.invoke('rpg:asset-scan', list),
+  // 本地 Ollama 模型列表（设置面板「模型」下拉框）
+  listOllamaModels: () => ipcRenderer.invoke('rpg:ollama-models'),
   // HUD 位置切换：写 config.dat + 挪窗口 + 通知渲染层
   setHudCorner: (corner) => ipcRenderer.invoke('rpg:set-hud-corner', corner),
   onCursorMove: (cb) => {

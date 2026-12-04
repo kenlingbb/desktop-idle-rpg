@@ -541,6 +541,26 @@ ipcMain.handle('rpg:asset-scan', (_e, list) => {
   }
   return out;
 });
+// 本地 Ollama 模型列表：渲染层下拉框用（拉取失败就返回空数组，设置面板显示「未检测到」）
+ipcMain.handle('rpg:ollama-models', async () => {
+  const base = String(process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\/+$/, '');
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), 2500);
+  try {
+    const res = await fetch(`${base}/api/tags`, { signal: ctrl.signal });
+    if (!res.ok) return [];
+    const json = await res.json();
+    const list = Array.isArray(json && json.models) ? json.models : [];
+    return list
+      .map((m) => String((m && m.name) || '').trim())
+      .filter(Boolean)
+      .sort();
+  } catch (e) {
+    return [];
+  } finally {
+    clearTimeout(to);
+  }
+});
 ipcMain.on('rpg:toggle-interactive', () => setInteractive(!interactive));
 ipcMain.on('rpg:quit', () => app.quit());
 

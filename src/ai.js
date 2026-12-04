@@ -12,6 +12,17 @@
 
   const cfg = () => RPG.CONFIG.ai;
 
+  // 本地 Ollama：不需要 API Key，靠 127.0.0.1:11434 的地址识别
+  function isLocalEndpoint(c) {
+    const ep = String((c && c.modelEndpoint) || '');
+    return /11434|127\.0\.0\.1|localhost|ollama/i.test(ep);
+  }
+  // 本地模型不要求 Key；云端模型必须有 Key
+  function isReady(c) {
+    if (!c || !String(c.modelName || '').trim() || !String(c.modelEndpoint || '').trim()) return false;
+    return isLocalEndpoint(c) || !!String(c.apiKey || '').trim();
+  }
+
   // ---------- 1. 标准状态快照 ----------
   // 返回给大模型的 JSON：血量/最大血量/等级/金币/战力/关卡/词缀/怪物属性/击杀数/是否倒地
   function getGameState() {
@@ -319,16 +330,17 @@
 
   async function requestDecision(state) {
     const c = cfg();
-    if (!c.apiKey || !c.modelName || !c.modelEndpoint) return null;
+    if (!isReady(c)) return null;
     const ctrl = new AbortController();
     const to = setTimeout(() => ctrl.abort(), 12000);
+    // 本地 Ollama 不校验 Key，也不需要 Authorization 头；云端模型才带 Bearer
+    const headers = { 'Content-Type': 'application/json' };
+    const key = String(c.apiKey || '').trim();
+    if (key && !isLocalEndpoint(c)) headers.Authorization = `Bearer ${key}`;
     try {
       const res = await fetch(c.modelEndpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${c.apiKey}`
-        },
+        headers,
         body: JSON.stringify(buildRequestBody(state)),
         signal: ctrl.signal
       });
@@ -364,7 +376,7 @@
     }
     lastSig = sig;
 
-    if (!c.apiKey) return;
+    if (!isReady(c)) return;
     if (inFlight) return;
     inFlight = true;
     ticks += 1;
@@ -426,8 +438,8 @@
   }
 
   function init() {
-    // 没有 API Key 一律视为"开关被锁"，即使 CONFIG 里写了 enableAi 也强制关掉
-    if (!String(cfg().apiKey || '').trim()) {
+    // 云端模型没有 API Key 视为"开关被锁"；本地 Ollama 模型不需要 Key
+    if (!isReady(cfg())) {
       if (cfg().enableAi) {
         console.warn('[AI] CONFIG.ai.apiKey 为空，AI 开关已禁用，本次强制关闭');
         setEnabled(false);

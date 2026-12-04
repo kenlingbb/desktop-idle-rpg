@@ -15,7 +15,7 @@
 
 **不用编译，直接下 exe 双击就能玩：**
 
-👉 **[DesktopIdleRPG-Setup-1.1.12.exe](https://didr-update.oss-cn-beijing.aliyuncs.com/DesktopIdleRPG-Setup-1.1.12.exe)**（132 MB）
+👉 **[DesktopIdleRPG-Setup-1.1.13.exe](https://didr-update.oss-cn-beijing.aliyuncs.com/DesktopIdleRPG-Setup-1.1.13.exe)**（132 MB）
 
 安装包，可选安装目录，自动建桌面 + 开始菜单快捷方式；装好后程序自己带「检查更新」，以后有新版本不用再回来手动下。
 
@@ -147,12 +147,13 @@ npm run dist               # 产出安装包（NSIS），输出到 release/
 
 入口：点右侧 HUD 底部【背包】→ 背包弹窗底部左侧的【设置】按钮（原先的 `Ctrl + Alt + D` 组合键与旧设置面板已删除）。
 
-面板居中弹在画布上半部分（`420×226`，`y=92`，见 `HudScene.buildSettings()`），**五项**：
+面板居中弹在画布上半部分（`420×240`，`y=72`，见 `HudScene.buildSettings()`），**六项**：
 
 | 项 | 说明 |
 | --- | --- |
-| AI 代理 开关 | 胶囊滑块：`CONFIG.ai.apiKey` 为空时显示 `禁用（需填 API Key）`（灰、点了只飘红字提示先填 Key）；有 Key 后点击即 `RPG.AI.setEnabled(true/false)`，状态文字为 `开（自动战斗 / 自动重铸）` 或 `关（手动操作）` |
-| API Key | 一个 DOM `<input>`（宽 230），保存时写 `CONFIG.ai.apiKey` 并 `RPG.saveConfig()`（进 `config.dat`）；`Enter` 保存、`Esc` 关闭 |
+| AI 代理 开关 | 胶囊滑块：云端模型要 Key、本地 Ollama 免 Key；`CONFIG.ai.apiKey` 为空且选的是方舟模型时显示 `禁用（需填 API Key）`（灰、点了只飘红字提示先填 Key）；可以开时点击即 `RPG.AI.setEnabled(true/false)`，状态文字为 `开（自动战斗 / 自动重铸）` 或 `关（手动操作）` |
+| API Key | 一个 DOM `<input>`（宽 230），保存时写 `CONFIG.ai.apiKey` 并 `RPG.saveConfig()`（进 `config.dat`）；`Enter` 保存、`Esc` 关闭。用本地 Ollama 模型时可以留空 |
+| 模型 | 原生 `<select>`：方舟豆包预置（Seed 1.6 默认 / Seed 1.6 Flash / 1.5 Pro 32k）+ **本地 Ollama 模型**（打开面板时经主进程 `rpg:ollama-models` 拉 `127.0.0.1:11434/api/tags`，点「刷新」可重拉）。选方舟模型 → `modelEndpoint = arkEndpoint`、需要 Key；选 Ollama → `ollamaEndpoint`（OpenAI 兼容 `/v1/chat/completions`）、免 Key |
 | 自动喝药 | **固定开启，没有开关**：`RPG.AutoPotion` 每秒检查一次，血量 ≤ `autoPotion.hpPct`（默认 35%）喝红瓶、SP 不够放一次技能喝蓝瓶，背包没药/冷却中/已满自动跳过；设置面板里只留一行灰字说明 |
 | HUD 位置 / 检查更新 | 见下方各自章节 |
 
@@ -684,7 +685,10 @@ ai: {
   enableAi: false,          // 开关在「背包 → 设置」面板
   apiKey: '',               // 火山方舟 Bearer Key
   modelEndpoint: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
-  modelName: 'ep-xxxx',     // 推理接入点 ID（ep- 开头）
+  arkEndpoint: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions', // 切回云端模型时用
+  modelName: 'doubao-seed-1-6-250615', // 默认模型（方舟 v3 可直接填模型 ID，也可填接入点 ep-xxx）
+  ollamaEndpoint: 'http://127.0.0.1:11434/v1/chat/completions', // 本地 Ollama（OpenAI 兼容）
+  modelPresets: [/* 设置面板「模型」下拉框的预置项：[模型ID, 显示名] */],
   aiCheckInterval: 30000,
   aiFastIntervalMs: 5000,   // BOSS 关 / 自己血量 <50% / 队友残血或倒下 → 5 秒
   aiSlowIntervalMs: 30000,  // 小怪阶段 → 30 秒
@@ -694,7 +698,7 @@ ai: {
 
 - **只控本机角色**：AI 从不操作队友，组队时关卡推进也由主机统一广播，客户端 AI 会跳过 `nextStage` / `startBossFight`。
 - **底层本地逻辑（写死，不调大模型）**：AI 开着时每 1 秒跑一次 `localTick()` —— 血量 ≤45% 自动喝红瓶；技能好了就放、SP 不够先喝蓝瓶；普攻节奏仍由 `BattleScene` 自动跑（**技能本身不依赖 AI**：`BattleScene.onSkillTick()` 每秒也会试一次，AI 关了照常放技能，只是不会自动买/喝药）。
-- **高层战术（真实请求）**：`runDecision()` → `requestDecision()` 用 `fetch` 调 `modelEndpoint`，`Authorization: Bearer <apiKey>`，`AbortController` 12 秒超时；返回文本里正则抓 `keepFight / heal / retreat / nextStage / startBossFight` 之一，交给 `dispatchAiCommand()`。`nextStage` / `startBossFight` 已接真实战斗方法（组队客户端跳过）。
+- **高层战术（真实请求）**：`runDecision()` → `requestDecision()` 用 `fetch` 调 `modelEndpoint`，云端模型带 `Authorization: Bearer <apiKey>`、本地 Ollama 不带也不需要 Key，`AbortController` 12 秒超时；返回文本里正则抓 `keepFight / heal / retreat / nextStage / startBossFight` 之一，交给 `dispatchAiCommand()`。`nextStage` / `startBossFight` 已接真实战斗方法（组队客户端跳过）。
 - **`retreat` 的两种语义**：BOSS 战里 → `BattleScene.abortBossFight()` 放弃本次 BOSS、收回词条定时器与召唤物、留在本关刷小怪，不扣金币；非 BOSS 战 → 只记日志（等血线）。
 - **动态频率**：`currentInterval()` —— BOSS 关 / 自己血量 <50% / 队伍里任一队友 `hp/maxHp < 40%` 或倒下 → 5 秒；否则 30 秒。`setTimeout` 递归排程。
 - **省 token**：`signatureOf()` 把 关卡 / 是否 BOSS / 是否通关 / 进度 / 血量分档 / 金币 / 背包占用 / 穿戴套装 / 角色 / 死亡 拼成指纹，状态没变且不在 BOSS、不是低血、没死 → 直接跳过本次请求（打印 `状态无变化，跳过本次 API 请求`）。

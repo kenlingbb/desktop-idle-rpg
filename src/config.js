@@ -261,7 +261,15 @@
       enableAi: false, // 总开关：开启后接管本机角色（本地逻辑 + 高层战术请求）
       apiKey: '', // 火山方舟 API Key（设置面板里填）
       modelEndpoint: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
-      modelName: 'ep-xxxx', // 推理接入点 ID（ep- 开头）
+      arkEndpoint: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions', // 方舟地址（切回云端模型时用）
+      modelName: 'doubao-seed-1-6-250615', // 默认模型（方舟 v3 直接用模型 ID；也可以在设置里换成接入点 ep-xxx）
+      ollamaEndpoint: 'http://127.0.0.1:11434/v1/chat/completions', // 本地 Ollama 的 OpenAI 兼容地址
+      // 设置面板「模型」下拉框的预置项（value 里的 ark| / ollama| 前缀决定走哪个地址）
+      modelPresets: [
+        ['doubao-seed-1-6-250615', '豆包 Seed 1.6（默认）'],
+        ['doubao-seed-1-6-flash-250715', '豆包 Seed 1.6 Flash（快）'],
+        ['doubao-1-5-pro-32k-250115', '豆包 1.5 Pro 32k']
+      ],
       aiCheckInterval: 30000, // 高层战术「慢速」间隔（小怪阶段 30 秒一次）
       aiFastIntervalMs: 5000, // 检测到 BOSS / 队友或自己残血时切 5 秒高频
       aiSlowIntervalMs: 30000,
