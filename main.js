@@ -398,10 +398,62 @@ ipcMain.handle('rpg:load-config', () => {
 ipcMain.handle('rpg:save-config', (_event, cfg) => {
   try {
     store().write('config', cfg || {});
+
     return true;
   } catch (err) {
     console.error('[idle-rpg] 写入 config.dat 失败：', err);
     return false;
+  }
+});
+
+// ---------- 角色抽取记录（防刷）：删档后仍沿用本机第一次抽到的角色，隐藏角色不会被重抽 ----------
+const rollShadowDir = path.join(app.getPath('appData'), '.didr');
+function rollStores() {
+  const list = [store()];
+  try {
+    fs.mkdirSync(rollShadowDir, { recursive: true });
+    list.push(new EncStore(rollShadowDir));
+  } catch (e) {
+    /* 影子目录建不出来就只写主记录 */
+  }
+  return list;
+}
+function normalizeRoll(r) {
+  if (!r || typeof r !== 'object') return null;
+  const id = String(r.activeChar || '');
+  if (!id) return null;
+  const drawn = Array.isArray(r.drawn) ? r.drawn.filter((x) => typeof x === 'string').slice(0, 64) : [];
+  return {
+    v: 1,
+    firstAt: Number(r.firstAt) || Date.now(),
+    activeChar: id,
+    drawn: Array.from(new Set(drawn.concat([id])))
+  };
+}
+ipcMain.handle('rpg:load-roll', () => {
+  let best = null;
+  for (const st of rollStores()) {
+    const r = st.read('roll');
+    const rec = r && r.ok ? normalizeRoll(r.data) : null;
+    if (!rec) continue;
+    if (!best) best = rec;
+    else {
+      // 两份都在：取最早建档时间，角色以较早的那份为准（防止删一份后重抽）
+      if (rec.firstAt < best.firstAt) best = { ...best, firstAt: rec.firstAt, activeChar: rec.activeChar };
+      best.drawn = Array.from(new Set(best.drawn.concat(rec.drawn)));
+    }
+  }
+  return best;
+});
+ipcMain.on('rpg:save-roll', (_event, rec) => {
+  const clean = normalizeRoll(rec);
+  if (!clean) return;
+  for (const st of rollStores()) {
+    try {
+      st.writeSync('roll', clean);
+    } catch (e) {
+      console.error('[idle-rpg] 写角色抽取记录失败：', e && e.message);
+    }
   }
 });
 

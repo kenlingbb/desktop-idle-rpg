@@ -15,7 +15,7 @@
 
 **不用编译，直接下 exe 双击就能玩：**
 
-👉 **[DesktopIdleRPG-Setup-1.1.6.exe](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.6/DesktopIdleRPG-Setup-1.1.6.exe)**（132 MB）
+👉 **[DesktopIdleRPG-Setup-1.1.7.exe](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.7/DesktopIdleRPG-Setup-1.1.7.exe)**（132 MB）
 
 安装包，可选安装目录，自动建桌面 + 开始菜单快捷方式；装好后程序自己带「检查更新」，以后有新版本不用再回来手动下。
 
@@ -128,6 +128,8 @@ npm run dist               # 产出安装包（NSIS），输出到 release/
 `config.dat` 损坏的处理仍单独走：只备份成 `config.dat.corrupt-*.bak`，然后按空配置继续启动（AI 关、Key 空），不打断游戏——配置丢了顶多重填一次 Key，没必要为它挡住整个游戏。
 
 **没有"重开新档"入口（1.1.6 起）**：设置面板的【重置存档】按钮、`rpg:reset-save` IPC、`preload` 的 `resetSave` 全部删除。原因是隐藏角色（隐龙）靠随机抽取，一旦允许重开新档就能反复刷。`main-save.js` 里的 `setAsideForReset()` 只保留给自测用，不再有产品调用路径。
+**机器级角色记录（1.1.7 起）**：抽到的角色会写进加密的 `roll.dat`，并在 `%APPDATA%\.didr\` 存一份影子副本。就算手动删掉 `save.dat` 重进，新档也只会沿用这台机器原来抽到的角色，隐藏角色无法靠删档反复刷。
+
 
 **`DEV_MODE` 调试开关**（`main-save.js` 顶部）：`true` 时每次保存额外写一份明文 `save_debug.json` / `config_debug.json`（方便 `git diff` 或直接看进度数值）；打包发给同事前改成 `false`，就只写两个 `.dat`，磁盘上不留任何明文。注意开关只影响调试副本，加密主流程永远走。
 

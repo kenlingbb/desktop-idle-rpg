@@ -256,9 +256,31 @@
     // 先对齐画布停靠角，再建游戏，避免首帧闪一下错位
     await bindLayout();
 
-    const state = RPG.State.sanitize(raw);
+    // 角色抽取记录（防刷）：本机第一次抽到的角色写死；删掉 save.dat 建新档时也沿用它，
+    // 隐藏角色（隐龙）不会因为删档被反复重抽。记录加密存在 roll.dat，另有一份影子副本。
+    let rollRec = null;
+    try {
+      rollRec = api.loadRoll ? await Promise.resolve(api.loadRoll()) : null;
+    } catch (e) {
+      console.warn('[idle-rpg] 读取角色抽取记录失败：', e);
+    }
+    const forcedChar = raw && raw.characterId ? '' : (rollRec && rollRec.activeChar) || '';
+    if (forcedChar) console.log(`[idle-rpg] 存档缺失，按本机抽取记录锁定角色：${forcedChar}`);
+
+    const state = RPG.State.sanitize(raw, { forcedCharacter: forcedChar });
     RPG.offline = RPG.State.applyOffline(state, Date.now());
     RPG.state = state;
+
+    if (api.saveRoll) {
+      const drawn = Array.isArray(rollRec && rollRec.drawn) ? rollRec.drawn.slice() : [];
+      if (!drawn.includes(state.characterId)) drawn.push(state.characterId);
+      api.saveRoll({
+        v: 1,
+        firstAt: (rollRec && rollRec.firstAt) || Date.now(),
+        activeChar: state.characterId,
+        drawn
+      });
+    }
 
     // 用户配置（config.dat）：AI 开关 + API Key 回灌到 CONFIG，保证设置面板和 AI 定时器读同一份
     const aiCfg = RPG.CONFIG.ai;

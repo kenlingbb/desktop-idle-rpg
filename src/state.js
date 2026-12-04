@@ -665,8 +665,10 @@
     }
   };
 
-  function fresh(now) {
-    const characterId = Characters.roll();
+  function fresh(now, forcedChar) {
+    const allChars = cfg().characters || {};
+    // 防刷：本机第一次抽到的角色存在时，删档重建也沿用它，隐藏角色不会被重抽
+    const characterId = forcedChar && allChars[forcedChar] ? forcedChar : Characters.roll();
     const maxHp = Stats.maxHpFor(1, characterId);
     return {
       level: 1,
@@ -693,8 +695,9 @@
     };
   }
 
-  function sanitize(raw) {
-    if (!raw || typeof raw !== 'object') return fresh(Date.now());
+  function sanitize(raw, opts) {
+    const forcedChar = (opts && opts.forcedCharacter) || '';
+    if (!raw || typeof raw !== 'object') return fresh(Date.now(), forcedChar);
     const now = Date.now();
     // 等级上限 = 当前关卡 + levelCapOffset：老档（挂机升过头）载入时直接压回上限，
     // 之后想再升级只能推关（见 Stats.levelCap / levelUp）
@@ -703,7 +706,12 @@
     const level = Math.max(1, Math.min(capLv, Math.floor(num(raw.level, 1)) || 1));
     // 角色：存档里有合法 characterId 就永久沿用，否则此刻抽一次并锁定
     const all = cfg().characters || {};
-    const characterId = raw.characterId && all[raw.characterId] ? raw.characterId : Characters.roll();
+    const characterId =
+      raw.characterId && all[raw.characterId]
+        ? raw.characterId
+        : forcedChar && all[forcedChar]
+          ? forcedChar
+          : Characters.roll();
     // 装备：只要品级合法就沿用（先定装备，maxHp 才能算上加成）
     const equippedSet = raw.equippedSet && setTier(raw.equippedSet) ? String(raw.equippedSet) : '';
     const eqBaseRaw = raw.equippedSetBase || {};

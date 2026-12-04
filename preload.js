@@ -6,7 +6,9 @@ contextBridge.exposeInMainWorld('rpgAPI', {
   // 用户配置（AI 开关 / API Key）单独存 config.dat
   loadConfig: () => ipcRenderer.invoke('rpg:load-config'),
   saveConfig: (cfg) => ipcRenderer.invoke('rpg:save-config', cfg),
-  // 【重置存档】：主进程弹二次强确认，确认后挪走旧档，由渲染层重载页面重新抽角色
+  // 角色抽取记录（防刷）：删档后仍按本机第一次抽到的角色建新档
+  loadRoll: () => ipcRenderer.invoke('rpg:load-roll'),
+  saveRoll: (rec) => ipcRenderer.send('rpg:save-roll', rec),
   // 关窗时用同步写，保证进程退出前存档（含 lastQuitTime）一定落盘
   saveSync: (data) => ipcRenderer.sendSync('rpg:save-sync', data),
   saveAndQuit: (data) => ipcRenderer.send('rpg:save-and-quit', data),

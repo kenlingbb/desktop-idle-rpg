@@ -77,13 +77,14 @@ class EncStore {
     this.dir = dir;
     this.files = {
       save: path.join(dir, 'save.dat'),
-      config: path.join(dir, 'config.dat')
+      config: path.join(dir, 'config.dat'),
+      roll: path.join(dir, 'roll.dat')
     };
     this.debugFile = path.join(dir, 'save_debug.json');
   }
 
   fileOf(kind) {
-    return this.files[kind === 'config' ? 'config' : 'save'];
+    return this.files[kind] || this.files.save;
   }
 
   /**
@@ -104,7 +105,7 @@ class EncStore {
     try {
       return { ok: true, data: decryptFromBuffer(buf) };
     } catch (err) {
-      if (err && err.code === 'AUTH_FAILED' && kind !== 'config') {
+      if (err && err.code === 'AUTH_FAILED' && kind === 'save') {
         // 场景 A：tag 对不上 —— 数据被改过，备份成固定的 save_bad.dat，不给任何"新建存档"入口
         // （config.dat 不参与这套判定：它坏了只备份成 .corrupt 并按空配置继续）
         const backup = this.backupTampered(file);
