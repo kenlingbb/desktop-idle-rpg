@@ -1673,7 +1673,7 @@
       const pw = 420;
       const px = Math.round((W - pw) / 2); // 20
       const py = 92;
-      const ph = 242;
+      const ph = 226;
       this.sp = { x: px, y: py, w: pw, h: ph };
       const colLabel = px + 14;
       const colRight = px + pw - 14;
@@ -1681,9 +1681,9 @@
       this.spG = this.add.graphics().setDepth(8);
       this.spG.fillStyle(0x0a0e15, 0.93).fillRoundedRect(px, py, pw, ph, 12);
       this.spG.lineStyle(1, 0xffffff, 0.14).strokeRoundedRect(px, py, pw, ph, 12);
-      this.spG.lineStyle(1, 0xffffff, 0.08).lineBetween(px + 14, py + 52, colRight, py + 52);
-      this.spG.lineStyle(1, 0xffffff, 0.08).lineBetween(px + 14, py + 96, colRight, py + 96);
-      this.spG.lineStyle(1, 0xffffff, 0.07).lineBetween(px + 14, py + 198, colRight, py + 198);
+      this.spG.lineStyle(1, 0xffffff, 0.08).lineBetween(px + 14, py + 46, colRight, py + 46);
+      this.spG.lineStyle(1, 0xffffff, 0.08).lineBetween(px + 14, py + 84, colRight, py + 84);
+      this.spG.lineStyle(1, 0xffffff, 0.07).lineBetween(px + 14, py + 112, colRight, py + 112);
 
       this.spTitle = this.add
         .text(px + 14, py + 8, '设置', { fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#ffe3a7' })
@@ -1710,7 +1710,7 @@
 
       // 退出游戏：面板最左下角的一行文字链，平时灰色，悬停变红（先存盘再退出）
       this.spQuitText = this.add
-        .text(colLabel, py + 206, '退出游戏', {
+        .text(colLabel, py + 200, '退出游戏', {
           fontFamily: FONT,
           fontSize: '9px',
           color: '#6d7b8e'
@@ -1723,11 +1723,11 @@
 
       // ① AI 开关（只接管本机角色，不控制队友）
       this.spAiSwitchLabel = this.add
-        .text(colLabel, py + 26, 'AI 代理', { fontFamily: FONT, fontSize: '11px', color: '#cfd8e3' })
+        .text(colLabel, py + 18, 'AI 代理', { fontFamily: FONT, fontSize: '11px', color: '#cfd8e3' })
         .setDepth(9);
       this.spAiSwitchG = this.add.graphics().setDepth(9);
       this.spAiSwitchHit = this.add
-        .rectangle(px + 92, py + 18, 46, 22, 0xffffff, 0.001)
+        .rectangle(px + 92, py + 10, 46, 22, 0xffffff, 0.001)
         .setOrigin(0, 0)
         .setDepth(10)
         .setInteractive({ useHandCursor: true });
@@ -1744,32 +1744,37 @@
         );
       });
       this.spAiStateText = this.add
-        .text(px + 146, py + 26, '', { fontFamily: FONT, fontSize: '11px' })
+        .text(px + 146, py + 18, '', { fontFamily: FONT, fontSize: '11px' })
         .setDepth(9);
 
       // ② API Key
       this.spAiKeyLabel = this.add
-        .text(colLabel, py + 66, 'API Key', { fontFamily: FONT, fontSize: '11px', color: '#cfd8e3' })
+        .text(colLabel, py + 54, 'API Key', { fontFamily: FONT, fontSize: '11px', color: '#cfd8e3' })
         .setDepth(9);
 
       this.spSaveBg = this.add
-        .rectangle(px + pw - 92, py + 60, 78, 26, 0x1f6b3a, 0.95)
+        .rectangle(px + pw - 92, py + 48, 78, 24, 0x1f6b3a, 0.95)
         .setOrigin(0, 0)
         .setDepth(9)
         .setStrokeStyle(1, 0xffffff, 0.25)
         .setInteractive({ useHandCursor: true });
       this.spSaveText = this.add
-        .text(px + pw - 53, py + 73, '保存', { fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#ffffff' })
+        .text(px + pw - 53, py + 60, '保存', { fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#ffffff' })
         .setOrigin(0.5)
         .setDepth(10);
       this.spSaveBg.on('pointerover', () => this.spSaveBg.setFillStyle(0x27824a, 1));
       this.spSaveBg.on('pointerout', () => this.spSaveBg.setFillStyle(0x1f6b3a, 0.95));
       this.spSaveBg.on('pointerdown', () => this.saveAllSettings());
 
-      // ③ 自动喝药：固定开启、没有开关（同时不再提供任何「重开新档」入口，避免反复刷隐藏角色）
+      // ③ 玩家名：只改称呼，角色还是盲盒抽的那个
+      this.spNameLabel = this.add
+        .text(colLabel, py + 92, '玩家名', { fontFamily: FONT, fontSize: '11px', color: '#cfd8e3' })
+        .setDepth(9);
+
+      // ④ 自动喝药：固定开启、没有开关（同时不再提供任何「重开新档」入口，避免反复刷隐藏角色）
       const hpPctShow = Math.round((((RPG.CONFIG || {}).autoPotion || {}).hpPct || 0.35) * 100);
       this.spAutoInfo = this.add
-        .text(colLabel, py + 110, `自动喝药 红≤${hpPctShow}% · 蓝缺SP（固定开启）`, {
+        .text(colLabel, py + 118, `自动喝药 红≤${hpPctShow}% · 蓝缺SP（固定开启）`, {
           fontFamily: FONT,
           fontSize: '8px',
           color: '#6d7b8e'
@@ -1778,28 +1783,28 @@
 
       // ④ HUD 位置（右下角 / 左下角 / 左上角）：存 config.dat，切换后窗口与面板一起换角
       this.spHudPosLabel = this.add
-        .text(colLabel, py + 141, 'HUD 位置', { fontFamily: FONT, fontSize: '11px', color: '#cfd8e3' })
+        .text(colLabel, py + 140, 'HUD 位置', { fontFamily: FONT, fontSize: '11px', color: '#cfd8e3' })
         .setDepth(9);
       this.spHudPosTip = this.add
-        .text(colLabel + 62, py + 143, '切换后自动重排面板', { fontFamily: FONT, fontSize: '8px', color: '#7d8ea3' })
+        .text(colLabel + 62, py + 142, '切换后自动重排面板', { fontFamily: FONT, fontSize: '8px', color: '#7d8ea3' })
         .setDepth(9);
 
       // ⑤ 检查更新：只在这里手动触发；自动检查发现新版时亮标题旁的小红点
       this.spUpdLabel = this.add
-        .text(colLabel, py + 174, '检查更新', { fontFamily: FONT, fontSize: '11px', color: '#cfd8e3' })
+        .text(colLabel, py + 168, '检查更新', { fontFamily: FONT, fontSize: '11px', color: '#cfd8e3' })
         .setDepth(9);
       this.spUpdCur = this.add
-        .text(colLabel + 58, py + 176, '', { fontFamily: FONT, fontSize: '8px', color: '#5f6b7c' })
+        .text(colLabel + 58, py + 170, '', { fontFamily: FONT, fontSize: '8px', color: '#5f6b7c' })
         .setDepth(9);
 
       this.spUpdBtnBg = this.add
-        .rectangle(px + pw - 96, py + 168, 82, 22, 0x243449, 0.95)
+        .rectangle(px + pw - 96, py + 162, 82, 22, 0x243449, 0.95)
         .setOrigin(0, 0)
         .setDepth(9)
         .setStrokeStyle(1, 0xffffff, 0.18)
         .setInteractive({ useHandCursor: true });
       this.spUpdBtnText = this.add
-        .text(px + pw - 55, py + 179, '检查更新', { fontFamily: FONT, fontSize: '9px', fontStyle: 'bold', color: '#cfe0ff' })
+        .text(px + pw - 55, py + 173, '检查更新', { fontFamily: FONT, fontSize: '9px', fontStyle: 'bold', color: '#cfe0ff' })
         .setOrigin(0.5)
         .setDepth(10);
       this.spUpdBtnBg.on('pointerover', () => this.spUpdBtnBg.setFillStyle(0x2f465f, 1));
@@ -1807,25 +1812,26 @@
       this.spUpdBtnBg.on('pointerdown', () => this.manualCheckUpdate());
 
       this.spUpdStatus = this.add
-        .text(colLabel + 116, py + 176, '', { fontFamily: FONT, fontSize: '8px', color: '#7d8ea3' })
+        .text(colLabel + 116, py + 170, '', { fontFamily: FONT, fontSize: '8px', color: '#7d8ea3' })
         .setDepth(9);
 
       this.spHint = this.add
-        .text(colLabel + 74, py + 206, 'Enter 保存 · Esc 关闭 · AI 开启后自动战斗并重铸', {
+        .text(colLabel + 74, py + 200, 'Enter 保存 · Esc 关闭 · AI 开启后自动战斗并重铸', {
           fontFamily: FONT,
           fontSize: '8px',
           color: '#8b96a5'
         })
         .setDepth(9);
       this.spStatText = this.add
-        .text(colLabel + 74, py + 206, '', { fontFamily: FONT, fontSize: '8px', color: '#7ef0a2' })
+        .text(colLabel + 74, py + 200, '', { fontFamily: FONT, fontSize: '8px', color: '#7ef0a2' })
         .setDepth(9);
 
       this.fieldInputs = [];
-      this.aiKeyInput = this.makeField('火山方舟 API Key（Bearer Key）', 64, 230, 92, true);
+      this.nameInput = this.makeField('12 字以内', 85, 330, 76, false);
+      this.aiKeyInput = this.makeField('火山方舟 API Key（Bearer Key）', 52, 230, 92, true);
 
       // HUD 位置下拉框（原生 select，和输入框同一套定位方式；x/y 是相对设置面板的偏移）
-      this.hudPosSelect = this.makeHudPosSelect(pw - 14 - 118, 136, 118);
+      this.hudPosSelect = this.makeHudPosSelect(pw - 14 - 118, 134, 118);
 
       this.settingsItems = [
         this.spTitle,
@@ -1837,6 +1843,7 @@
         this.spAiSwitchG,
         this.spAiStateText,
         this.spAiKeyLabel,
+        this.spNameLabel,
         this.spSaveBg,
         this.spSaveText,
         this.spAutoInfo,
@@ -1943,6 +1950,7 @@
       if (this.challengeMode) this.closeChallengeDialog();
 
       const ai = (RPG.CONFIG && RPG.CONFIG.ai) || {};
+      if (this.nameInput) this.nameInput.value = String((RPG.state && RPG.state.playerName) || '');
       if (this.aiKeyInput) this.aiKeyInput.value = String(ai.apiKey || '');
 
       this.setSettingsVisible(true);
@@ -1984,6 +1992,13 @@
     saveAllSettings() {
       if (!RPG.state) return;
 
+      // 玩家名：先校验（去空格、限 12 字），空值回落到默认名
+      const oldName = RPG.state.playerName;
+      if (this.nameInput) {
+        const nextName = RPG.State && RPG.State.normalizeName ? RPG.State.normalizeName(this.nameInput.value) : String(this.nameInput.value || '').trim().slice(0, 12);
+        RPG.state.playerName = nextName || oldName;
+      }
+
       const ai = (RPG.CONFIG.ai = RPG.CONFIG.ai || {});
       const apiKey = this.aiKeyInput ? this.aiKeyInput.value.trim() : '';
       ai.apiKey = apiKey;
@@ -1995,11 +2010,18 @@
       this.syncAiText();
       this.refreshAiSwitch();
 
+      // 改完名字 HUD 上立刻显示新的，不用等下一次刷新
+      if (this.nameText && RPG.state.playerName) this.nameText.setText(RPG.state.playerName);
+      if (this.nameInput) this.nameInput.value = RPG.state.playerName;
+
       if (RPG.saveNow) RPG.saveNow();
       // AI 开关 / API Key 单独进 config.dat（加密存储）
       if (RPG.saveConfig) RPG.saveConfig();
-      console.log(`[settings] 已保存：apiKey=${apiKey ? '已填' : '空'} / endpoint=${ai.modelEndpoint} / model=${ai.modelName}`);
-      this.flashPanelTip(`已保存 · API Key ${apiKey ? '已填写' : '为空（AI 已禁用）'}`);
+      console.log(`[settings] 已保存：name=${RPG.state.playerName} / apiKey=${apiKey ? '已填' : '空'} / endpoint=${ai.modelEndpoint} / model=${ai.modelName}`);
+      const nameChanged = oldName !== RPG.state.playerName;
+      this.flashPanelTip(
+        `已保存 · ${nameChanged ? `玩家名「${RPG.state.playerName}」· ` : ''}API Key ${apiKey ? '已填写' : '为空（AI 已禁用）'}`
+      );
     }
 
     applyName() {
