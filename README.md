@@ -15,10 +15,9 @@
 
 **不用编译，直接下 exe 双击就能玩：**
 
-| 版本 | 说明 | 下载 |
-| --- | --- | --- |
-| 安装版 | 可选安装目录，自动建桌面 + 开始菜单快捷方式（推荐） | [**DesktopIdleRPG-Setup-1.1.0.exe**](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.0/DesktopIdleRPG-Setup-1.1.0.exe)（132 MB） |
-| 免安装版 | 单文件，双击即用，首次启动会解压到临时目录 | [**DesktopIdleRPG-Portable-1.1.0.exe**](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.0/DesktopIdleRPG-Portable-1.1.0.exe)（132 MB） |
+👉 **[DesktopIdleRPG-Setup-1.1.0.exe](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.0/DesktopIdleRPG-Setup-1.1.0.exe)**（132 MB）
+
+安装包，可选安装目录，自动建桌面 + 开始菜单快捷方式；装好后程序自己带「检查更新」，以后有新版本不用再回来手动下。
 
 全部版本在 [**Releases 页面**](https://github.com/kenlingbb/desktop-idle-rpg/releases/latest)，更新日志见 [`CHANGELOG.md`](CHANGELOG.md)。
 
@@ -62,8 +61,7 @@ npm start
 
 ```bash
 npm install                # 首次需要装依赖（含 electron-builder）
-npm run dist               # 产出安装版 + 免安装版，输出到 release/
-npm run dist:portable      # 只出免安装单文件版
+npm run dist               # 产出安装包（NSIS），输出到 release/
 ```
 
 **正式发版请用预检脚本**（检查版本号 / CHANGELOG / git 工作区 / 全部测试都过了才打包）：
@@ -80,8 +78,7 @@ npm run dist:portable      # 只出免安装单文件版
 
 | 文件 | 说明 |
 | --- | --- |
-| `DesktopIdleRPG-Setup-<版本>.exe` | NSIS 安装包，可选安装目录、自动建桌面和开始菜单快捷方式 |
-| `DesktopIdleRPG-Portable-<版本>.exe` | 免安装单文件，双击即用（首次启动会解压到临时目录） |
+| `DesktopIdleRPG-Setup-<版本>.exe` | NSIS 安装包，可选安装目录、自动建桌面和开始菜单快捷方式（唯一发布形态） |
 | `win-unpacked/` | 解包目录，调试打包版问题时直接跑里面的 exe |
 
 要点：
@@ -779,7 +776,7 @@ desktop-idle-rpg/
 │   ├── dev/             # 开发期调试脚本（CDP 注入 cdpx / 截图 / 假客户端加入房间）
 │   └── *.ps1            # 美术切图、动效条幅、表格图等一次性生成脚本（留档可复现）
 ├── build/               # 打包资源：icon.ico（多尺寸） / icon.png（1024 源图）
-├── release/             # 打包产物（已 gitignore）：安装包 / 免安装版 / win-unpacked
+├── release/             # 打包产物（已 gitignore）：安装包 / win-unpacked
 ├── docs/                # preview.png（README 主图）/ settings.png（设置面板）/ skills_motion_4x2.png（四职业技能动效）；验证截图在 docs/_shots/（不入库）
 ├── src/
 │   ├── config.js        # ← 战斗数值总开关：CONFIG（节奏/怪物/回血/经验金币区间 + ai 分组）
@@ -822,7 +819,7 @@ desktop-idle-rpg/
 
 ## 已知取舍
 
-- 打包版已经能用：electron-builder 出 NSIS 安装包 + 免安装单文件 + 图标，**只差代码签名**，首次运行 Windows 会提示"Windows 已保护你的电脑"。
+- 打包版已经能用：electron-builder 出 NSIS 安装包 + 图标，**只差代码签名**，首次运行 Windows 会提示"Windows 已保护你的电脑"。
 - 挂了多显示器时固定在主显示器选定角，想跟随鼠标所在屏幕可改成 `screen.getDisplayNearestPoint(screen.getCursorScreenPoint())`。
 - 窗口尺寸与定位只在 `main.js` 的 `WIN_W/WIN_H` + `computeBounds()` 里定义：当前 460×340，
   `x = 屏幕宽 - 460 - margin`，`y = 工作区底 - 340`（横向按整屏 `bounds`、纵向按可用工作区 `workArea`，

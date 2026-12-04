@@ -8,7 +8,6 @@
     "dev": "electron . --dev",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win",
-    "dist:portable": "electron-builder --win portable",
     "test": "node test-affix.js && node test-save.js && node test-lan.js && node test-update.js && node test-migrate.js"
   },
   "keywords": [
@@ -54,12 +53,6 @@
           "arch": [
             "x64"
           ]
-        },
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
         }
       ],
       "artifactName": "DesktopIdleRPG-${version}-${arch}.${ext}"
@@ -72,9 +65,6 @@
       "createStartMenuShortcut": true,
       "shortcutName": "桌面挂机 RPG",
       "artifactName": "DesktopIdleRPG-Setup-${version}.${ext}"
-    },
-    "portable": {
-      "artifactName": "DesktopIdleRPG-Portable-${version}.${ext}"
     }
   }
 }
