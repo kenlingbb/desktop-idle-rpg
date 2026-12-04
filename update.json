@@ -1,10 +1,10 @@
 {
-    "version":  "1.1.6",
+    "version":  "1.1.7",
     "pubDate":  "2026-12-04",
-    "notes":  "调整\n**删掉「重置存档」入口**：设置面板里的红色按钮、主进程 `rpg:reset-save` IPC、`preload` 的 `resetSave` 全部移除。原因是隐藏角色（隐龙）靠随机抽取，允许重开新档就能反复刷\n设置面板这一行改为一行灰字「自动喝药 红≤35% · 蓝缺SP（固定开启）」，其它布局不变",
-    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.6/DesktopIdleRPG-Setup-1.1.6.exe",
+    "notes":  "新增\n**角色抽取记录**：第一次抽到的角色会加密记在本机（`roll.dat`，另存一份影子副本在 `%APPDATA%\\.didr\\`）。即使手动删掉存档文件重进，也只会沿用原来的角色，隐藏角色（隐龙）不会因为删档被反复重抽\n记录里同时保留「抽到过的角色」列表，后续做角色图鉴可以直接用\n调整\n删档后新建的存档会带上锁定角色，等级仍是 1 级，其余数值按新档初始化",
+    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.7/DesktopIdleRPG-Setup-1.1.7.exe",
     "page":  "https://github.com/kenlingbb/desktop-idle-rpg/releases",
-    "size":  138610136,
-    "sha256":  "089e2c8701a5172bde0cc095e5ee1b52d4170350ceceee04d9ef80d867345d41",
+    "size":  138610996,
+    "sha256":  "9536afdeefb2b307b7d42f557ee793ef1414ff3d442eec9f854df8701264c2b7",
     "minVersion":  null
 }
