@@ -27,7 +27,7 @@ function makeWorld(opts) {
     counts: { hp: o.hpCount == null ? 3 : o.hpCount, sp: o.spCount == null ? 3 : o.spCount },
     cd: { hp: o.hpCd || 0, sp: o.spCd || 0 },
     state: { level: 1, hp: o.hp == null ? 50 : o.hp, sp: o.sp == null ? 60 : o.sp },
-    config: { autoPotion: { enabled: o.enabled !== false, hpPct: o.hpPct == null ? 0.35 : o.hpPct, checkMs: 1000 } }
+    config: { autoPotion: { hpPct: o.hpPct == null ? 0.35 : o.hpPct, checkMs: 1000 } }
   };
   const RPG = {
     CONFIG: { ai: {}, autoPotion: world.config.autoPotion },
@@ -106,12 +106,12 @@ console.log('自动喝药自测');
   w.RPG.AutoPotion.tick();
   check('SP 充足不喝蓝瓶', w.world.used.length === 0);
 }
-// 7. 关开关之后什么都不喝
+// 7. 没有开关：恒为开启
 {
-  const w = makeWorld({ hp: 10, sp: 0, enabled: false });
-  w.RPG.AutoPotion.tick();
-  check('关闭开关后不喝药', w.world.used.length === 0);
+  const w = makeWorld({ hp: 100 });
+  check('isEnabled 恒为 true', w.RPG.AutoPotion.isEnabled() === true);
 }
+
 // 8. 血量与 SP 同时不足：一次 tick 各喝一瓶
 {
   const w = makeWorld({ hp: 20, sp: 0 });
@@ -130,13 +130,7 @@ console.log('自动喝药自测');
   w.RPG.AutoPotion.tick();
   check('无技能不喝蓝瓶', w.world.used.length === 0);
 }
-// 11. setEnabled(false) 会同步写配置
-{
-  const w = makeWorld({ hp: 100 });
-  w.RPG.AutoPotion.setEnabled(false);
-  check('setEnabled 写入 CONFIG', w.RPG.CONFIG.autoPotion.enabled === false);
-  check('isEnabled 跟随', w.RPG.AutoPotion.isEnabled() === false);
-}
+
 
 console.log(`\n结果：${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);

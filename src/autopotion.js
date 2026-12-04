@@ -38,7 +38,6 @@
   }
 
   function tick() {
-    if (!isEnabled()) return;
     const s = RPG.state;
     if (!s || !(s.hp > 0)) return;
     const P = RPG.Potion;
@@ -71,12 +70,10 @@
     timer = null;
   }
 
-  function setEnabled(v) {
-    if (RPG.CONFIG && RPG.CONFIG.autoPotion) RPG.CONFIG.autoPotion.enabled = !!v;
-    if (RPG.saveConfig) RPG.saveConfig();
-    log(v ? '自动喝药已开启' : '自动喝药已关闭');
-    return isEnabled();
+  // 固定开启：不再提供开关（早期版本存过 autoPotion.enabled，这里忽略）
+  function isEnabled() {
+    return true;
   }
 
-  RPG.AutoPotion = { start, stop, tick, isEnabled, setEnabled, hpRatio, spGap };
+  RPG.AutoPotion = { start, stop, tick, isEnabled, hpRatio, spGap };
 })();

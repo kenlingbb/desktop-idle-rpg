@@ -133,13 +133,11 @@
   /** 用户配置落盘：AI 开关 + API Key + HUD 位置 + 自动喝药 单独进 config.dat（不跟游戏进度混在一起） */
   RPG.saveConfig = () => {
     const ai = (RPG.CONFIG && RPG.CONFIG.ai) || {};
-    const auto = (RPG.CONFIG && RPG.CONFIG.autoPotion) || {};
     const payload = {
       enableAi: !!ai.enableAi,
       apiKey: String(ai.apiKey || ''),
       hudCorner: String(RPG.hudCorner || 'bottom-right'),
-      skipUpdateVersion: String(RPG.skipUpdateVersion || ''),
-      autoPotion: auto.enabled !== false
+      skipUpdateVersion: String(RPG.skipUpdateVersion || '')
     };
     try {
       return Promise.resolve(api.saveConfig ? api.saveConfig(payload) : false);
@@ -282,10 +280,6 @@
       // 「忽略此版本」的版本号：主进程自动检查时据此不再亮红点
       if (typeof userCfg.skipUpdateVersion === 'string') {
         RPG.skipUpdateVersion = userCfg.skipUpdateVersion;
-      }
-      // 自动喝药开关（默认开）
-      if (typeof userCfg.autoPotion === 'boolean' && RPG.CONFIG.autoPotion) {
-        RPG.CONFIG.autoPotion.enabled = userCfg.autoPotion;
       }
     }
     RPG.hudCorner = RPG.hudCorner || 'bottom-right';
