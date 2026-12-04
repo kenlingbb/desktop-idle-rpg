@@ -1707,6 +1707,27 @@
       this.spClose.on('pointerout', () => this.spClose.setColor('#ff8080'));
       this.spClose.on('pointerdown', () => this.closeSettings());
 
+      // 退出游戏：放在标题行，先存盘再退出（和 Ctrl+Alt+Q 同一条链路）
+      this.spQuitBg = this.add
+        .rectangle(px + 68, py + 4, 62, 18, 0x8b1d1d, 0.45)
+        .setOrigin(0, 0)
+        .setDepth(9)
+        .setStrokeStyle(1, 0xff8080, 0.5)
+        .setInteractive({ useHandCursor: true });
+      this.spQuitText = this.add
+        .text(px + 99, py + 13, '退出游戏', { fontFamily: FONT, fontSize: '9px', fontStyle: 'bold', color: '#ffb3b3' })
+        .setOrigin(0.5)
+        .setDepth(10);
+      this.spQuitBg.on('pointerover', () => {
+        this.spQuitBg.setFillStyle(0xb32222, 0.8);
+        this.spQuitText.setColor('#ffffff');
+      });
+      this.spQuitBg.on('pointerout', () => {
+        this.spQuitBg.setFillStyle(0x8b1d1d, 0.45);
+        this.spQuitText.setColor('#ffb3b3');
+      });
+      this.spQuitBg.on('pointerdown', () => this.quitGame());
+
       // ① AI 开关（只接管本机角色，不控制队友）
       this.spAiSwitchLabel = this.add
         .text(colLabel, py + 26, 'AI 代理', { fontFamily: FONT, fontSize: '11px', color: '#cfd8e3' })
@@ -1830,7 +1851,7 @@
         .setDepth(9);
 
       this.spHint = this.add
-        .text(colLabel, py + 202, 'Enter 保存 · Esc 关闭 · AI 开启后自动战斗，并自动重铸 ⭐⭐⭐ 金/红套装', {
+        .text(colLabel, py + 202, 'Enter 保存 · Esc 关闭 · Ctrl+Alt+Q 退出 · AI 开启后自动战斗并自动重铸', {
           fontFamily: FONT,
           fontSize: '8px',
           color: '#8b96a5'
@@ -1850,6 +1871,8 @@
         this.spTitle,
         this.spVersion,
         this.spClose,
+        this.spQuitBg,
+        this.spQuitText,
         this.spAiSwitchLabel,
         this.spAiSwitchHit,
         this.spAiSwitchG,

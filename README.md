@@ -15,7 +15,7 @@
 
 **不用编译，直接下 exe 双击就能玩：**
 
-👉 **[DesktopIdleRPG-Setup-1.1.2.exe](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.2/DesktopIdleRPG-Setup-1.1.2.exe)**（132 MB）
+👉 **[DesktopIdleRPG-Setup-1.1.3.exe](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.3/DesktopIdleRPG-Setup-1.1.3.exe)**（132 MB）
 
 安装包，可选安装目录，自动建桌面 + 开始菜单快捷方式；装好后程序自己带「检查更新」，以后有新版本不用再回来手动下。
 
@@ -646,7 +646,7 @@ Lv.1 → 55、Lv.10 → 108、Lv.20 → 234、Lv.31 → 544、Lv.40 → 1087、L
 | 第二行 | `AI 策略：开` / `AI 策略：关` / `AI 策略：关（需填 API Key）` | 实时跟随 `CONFIG.ai.enableAi`；开=绿 `#7ef0a2`，关=灰 `#8b96a5`，空 Key=暗灰蓝 `#a9b6c6`（点击只飘红字提示去「背包 → 设置」填 Key） |
 
 - 原来单独那行"穿透模式 / 交互模式"文字已经移除。
-- 退出由 `Ctrl+Alt+Q`（或源码里的 `quitGame()`）承担（窗口右上角那个 ✕ 已移除，避免误点；本版设置面板只保留 AI 开关与 API Key 两项，没有退出按钮）。
+- 退出有两条路：① 设置面板标题行左侧的红色「退出游戏」按钮（先 `saveNow()` 落盘，再走 `rpg:save-and-quit` IPC 退出）；② 全局快捷键 `Ctrl+Alt+Q`。窗口是 `frame:false` + `skipTaskbar` 的透明置顶窗，没有系统标题栏的关闭按钮。
 - 两行都登记在 `syncHotzone()` 的热区里（`hintLine1` / `hintLine2`，各放宽 2px），穿透态下鼠标压上去主进程就临时解除穿透、点击生效（第一行开组队面板，第二行切换 AI）。
 - 判定方式：主进程每 90ms 轮询系统光标（`screen.getCursorScreenPoint()`）与窗口矩形求局部坐标，经 IPC `cursor-move` 送给渲染进程；**不用 DOM `mousemove` 的 leave 事件**——穿透模式下鼠标移出窗口根本收不到 leave，提示会残留。
 
