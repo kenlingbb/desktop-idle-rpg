@@ -23,6 +23,18 @@ const { spawn } = require('node:child_process');
 const DEFAULT_UPDATE_URL =
   'https://raw.githubusercontent.com/kenlingbb/desktop-idle-rpg/master/update.json';
 
+/**
+ * 主源 + 兜底源：raw.githubusercontent 在国内时通时不通，失败就换 jsDelivr。
+ * jsDelivr 读的是同一个仓库文件（@master），加时间戳查询串避免拿到旧缓存。
+ * 两条线路走的是不同 CDN，被墙的节奏不同步，能互相救场。
+ */
+function fallbackMetaUrl() {
+  return `https://cdn.jsdelivr.net/gh/kenlingbb/desktop-idle-rpg@master/update.json?t=${Date.now()}`;
+}
+function defaultMetaUrls() {
+  return [DEFAULT_UPDATE_URL, fallbackMetaUrl()];
+}
+
 /** 拉 update.json 的超时：8 秒拿不到就当没网 */
 const META_TIMEOUT_MS = 8000;
 /** 下载安装包的连接空闲超时：60 秒没有任何数据才算断 */
@@ -127,15 +139,29 @@ function httpGetBuffer(url, timeoutMs, maxBytes, redirectsLeft = MAX_REDIRECTS) 
   });
 }
 
-/** 读 update.json，任何异常都只返回 {ok:false}，不抛 */
+/**
+ * 读 update.json：url 可以是单个地址，也可以是按优先级排好的数组。
+ * 前一个失败（超时 / 被墙 / 内容坏）就换下一个，全部失败才返回 {ok:false}。
+ * 任何异常都不抛，挂机游戏不能被更新检查打断。
+ */
 async function fetchUpdateMeta(url) {
-  try {
-    const buf = await httpGetBuffer(url || DEFAULT_UPDATE_URL, META_TIMEOUT_MS, META_MAX_BYTES);
-    const raw = JSON.parse(buf.toString('utf8'));
-    return normalizeMeta(raw);
-  } catch (err) {
-    return { ok: false, error: err.message || String(err) };
+  const list = (Array.isArray(url) ? url : [url || DEFAULT_UPDATE_URL]).filter(Boolean);
+  const tried = [];
+  for (const one of list) {
+    try {
+      const buf = await httpGetBuffer(one, META_TIMEOUT_MS, META_MAX_BYTES);
+      const raw = JSON.parse(buf.toString('utf8'));
+      const meta = normalizeMeta(raw);
+      if (meta.ok) {
+        if (tried.length) meta.source = one;
+        return meta;
+      }
+      tried.push(`${one} → ${meta.error}`);
+    } catch (err) {
+      tried.push(`${one} → ${err.message || String(err)}`);
+    }
   }
+  return { ok: false, error: tried.join(' | ') || '没有可用的更新地址' };
 }
 
 /** 校验 update.json 字段，缺关键字段一律判为无效（防止半截配置把玩家带沟里） */
@@ -169,7 +195,8 @@ function normalizeMeta(raw) {
  */
 async function checkUpdate({ currentVersion, url } = {}) {
   const current = String(currentVersion || '').trim();
-  const meta = await fetchUpdateMeta(url);
+  // 没显式传地址时走「主源 → jsDelivr 兜底」
+  const meta = await fetchUpdateMeta(url || defaultMetaUrls());
   if (!meta.ok) return { ok: false, current, error: meta.error };
 
   const latest = meta.info.version;
@@ -324,6 +351,7 @@ function runInstaller(filePath) {
 
 module.exports = {
   DEFAULT_UPDATE_URL,
+  defaultMetaUrls,
   parseVersion,
   compareVersions,
   fetchUpdateMeta,

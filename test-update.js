@@ -80,6 +80,16 @@ function check(name, ok, extra) {
   r = await updater.checkUpdate({ currentVersion: '1.0.2', url: 'http://127.0.0.1:1/x.json' });
   check('连不上时静默失败', r.ok === false, r);
 
+  // 多源兜底：第一个地址挂了，自动用第二个
+  payload = JSON.stringify({ version: '3.0.0', url: 'https://example.com/a.exe', size: 1, sha256: 'b'.repeat(64) });
+  r = await updater.checkUpdate({ currentVersion: '1.0.2', url: ['http://127.0.0.1:1/x.json', url] });
+  check('主源失败自动切兜底源', r.ok && r.update && r.update.version === '3.0.0', r);
+
+  r = await updater.checkUpdate({ currentVersion: '1.0.2', url: ['http://127.0.0.1:1/a.json', 'http://127.0.0.1:1/b.json'] });
+  check('两个源都挂仍静默失败', r.ok === false && /127\.0\.0\.1:1/.test(r.error), r);
+
+  check('默认兜底源有两条线路', Array.isArray(updater.defaultMetaUrls()) && updater.defaultMetaUrls().length === 2, updater.defaultMetaUrls && updater.defaultMetaUrls());
+
   // 下载：sha256 不匹配必须失败
   payload = '';
   const bin = Buffer.alloc(64 * 1024, 7);
