@@ -1,13 +1,13 @@
 {
-    "version":  "1.1.11",
+    "version":  "1.1.12",
     "pubDate":  "2026-12-04",
-    "notes":  "修复\n**加回「玩家名」输入框**：设置面板里改称呼，点保存（或按 Enter）即时生效，HUD 名字立刻更新并写进存档；限 12 字，留空则回到默认名\n设置面板重新排布：AI 代理 / API Key / 玩家名 / 自动喝药说明 / HUD 位置 / 检查更新 / 退出游戏，面板高度精简到 226",
-    "url":  "https://didr-update.oss-cn-beijing.aliyuncs.com/DesktopIdleRPG-Setup-1.1.11.exe",
+    "notes":  "修复\n**组队房间名不再显示「无名侠客」**：创建房间时玩家名被一处参数覆盖成了空值，房间名和成员列表只好回落到默认名。现在房间名直接取玩家名（如「凌小胖的房间」），成员列表也显示真实名字\n房间名里若角色名缺失，也优先用玩家名兜底，而不是写死「无名侠客」\n调整\n联机端口支持用环境变量 `RPG_NET_PORT` 覆盖（自测时避免和正在运行的游戏抢 41234）",
+    "url":  "https://didr-update.oss-cn-beijing.aliyuncs.com/DesktopIdleRPG-Setup-1.1.12.exe",
     "urlBackup":  [
-                      "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.11/DesktopIdleRPG-Setup-1.1.11.exe"
+                      "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.12/DesktopIdleRPG-Setup-1.1.12.exe"
                   ],
     "page":  "https://github.com/kenlingbb/desktop-idle-rpg/releases",
-    "size":  138612611,
-    "sha256":  "53cee62447aee30e92cb62b445d785fcc970d6a86ac12633a015797786b8f7f2",
+    "size":  138612809,
+    "sha256":  "032264da1b809f55d6ee71d938658793803310250c7b70ab57d769fa6ef16cf3",
     "minVersion":  null
 }
