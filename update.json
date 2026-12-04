@@ -1,13 +1,13 @@
 {
-    "version":  "1.1.12",
+    "version":  "1.1.13",
     "pubDate":  "2026-12-04",
-    "notes":  "修复\n**组队房间名不再显示「无名侠客」**：创建房间时玩家名被一处参数覆盖成了空值，房间名和成员列表只好回落到默认名。现在房间名直接取玩家名（如「凌小胖的房间」），成员列表也显示真实名字\n房间名里若角色名缺失，也优先用玩家名兜底，而不是写死「无名侠客」\n调整\n联机端口支持用环境变量 `RPG_NET_PORT` 覆盖（自测时避免和正在运行的游戏抢 41234）",
-    "url":  "https://didr-update.oss-cn-beijing.aliyuncs.com/DesktopIdleRPG-Setup-1.1.12.exe",
+    "notes":  "新增\n**设置面板加「模型」下拉框**：不用再手填模型名，选就行\n方舟豆包预置：豆包 Seed 1.6（默认）/ Seed 1.6 Flash / 豆包 1.5 Pro 32k\n**本地 Ollama**：打开设置时自动拉取 `127.0.0.1:11434/api/tags` 的模型列表，点「刷新」可重拉；选本地模型时 API Key 可以留空\n模型名与接口地址随 `config.dat` 加密保存，重开游戏保持上次选择\n修复\n之前 `modelName` 写死成占位符 `ep-xxxx`，填了 API Key 也调不通：现在默认是可用模型 `doubao-seed-1-6-250615`\nAI 开关不再一味要求 API Key：选本地 Ollama 模型时无需 Key 也能开",
+    "url":  "https://didr-update.oss-cn-beijing.aliyuncs.com/DesktopIdleRPG-Setup-1.1.13.exe",
     "urlBackup":  [
-                      "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.12/DesktopIdleRPG-Setup-1.1.12.exe"
+                      "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.13/DesktopIdleRPG-Setup-1.1.13.exe"
                   ],
     "page":  "https://github.com/kenlingbb/desktop-idle-rpg/releases",
-    "size":  138612809,
-    "sha256":  "032264da1b809f55d6ee71d938658793803310250c7b70ab57d769fa6ef16cf3",
+    "size":  138614958,
+    "sha256":  "153555517cf89251ae779481952c945f8887b65ad59bf276bea0564aba343f4f",
     "minVersion":  null
 }
