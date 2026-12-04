@@ -46,7 +46,6 @@
     },
     saveAndQuit: null,
     // 浏览器调试态没有"重置存档"的主进程确认弹窗，直接拒绝
-    resetSave: async () => ({ ok: false, error: '仅 Electron 下可用' }),
     quit: () => {},
     getInteractive: async () => false,
     onInteractive: () => () => {}

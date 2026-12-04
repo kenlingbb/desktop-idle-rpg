@@ -376,33 +376,6 @@ ipcMain.handle('rpg:load', async () => {
   return { ok: false, cancel: true };
 });
 
-// 【重置存档】：游戏内唯一主动新建存档的入口。二次强确认 → 旧档挪成 .reset-<时间>.bak
-ipcMain.handle('rpg:reset-save', async () => {
-  const choice = await dialog.showMessageBox(win && !win.isDestroyed() ? win : null, {
-    type: 'warning',
-    title: '重置存档',
-    message: '确定要清空全部进度，重新随机生成角色吗？此操作不可恢复！',
-    detail:
-      '当前进度会被清空：等级、金币、背包、关卡进度全部归零，并重新随机抽取一个角色。\n' +
-      '旧存档会备份成 save.dat.reset-<时间>.bak，但游戏内没有任何恢复入口。',
-    buttons: ['确定清空', '取消'],
-    defaultId: 1,
-    cancelId: 1,
-    noLink: true
-  });
-  if (choice.response !== 0) return { ok: false, cancel: true };
-
-  const st = store();
-  const moved = st.setAsideForReset('save');
-  if (!moved.ok) {
-    console.error('[idle-rpg] 重置存档失败：', moved.error);
-    return { ok: false, error: moved.error };
-  }
-  pendingReset = true;
-  console.log('[idle-rpg] 存档已重置，旧档备份：', moved.backup ? path.basename(moved.backup) : '（本来就没有存档）');
-  return { ok: true, backup: moved.backup };
-});
-
 ipcMain.handle('rpg:save', (_event, data) => {
   if (pendingReset) return false; // 重置后、页面重载前的在途保存一律丢弃
   try {

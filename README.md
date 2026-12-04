@@ -15,7 +15,7 @@
 
 **不用编译，直接下 exe 双击就能玩：**
 
-👉 **[DesktopIdleRPG-Setup-1.1.5.exe](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.5/DesktopIdleRPG-Setup-1.1.5.exe)**（132 MB）
+👉 **[DesktopIdleRPG-Setup-1.1.6.exe](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.6/DesktopIdleRPG-Setup-1.1.6.exe)**（132 MB）
 
 安装包，可选安装目录，自动建桌面 + 开始菜单快捷方式；装好后程序自己带「检查更新」，以后有新版本不用再回来手动下。
 
@@ -36,7 +36,7 @@
 
 ![skills](docs/skills_motion_4x2.png)
 
-设置面板（AI 开关 / API Key / 重置存档 / HUD 位置 / 检查更新）：
+设置面板（AI 开关 / API Key / 自动喝药说明 / HUD 位置 / 检查更新 / 退出游戏）：
 
 ![settings](docs/settings.png)
 
@@ -123,11 +123,11 @@ npm run dist               # 产出安装包（NSIS），输出到 release/
 | **A 篡改** | `AUTH_FAILED`（GCM tag 校验不过：改密文 / 改 IV / 换 key） | 复制成固定的 `save_bad.dat`（覆盖上一次） | 「存档校验失败，检测到数据被篡改，禁止加载此存档」 | **只有【关闭】**，`app.quit()`，不进入游戏 |
 | **B 损坏** | `BAD_FORMAT`（空文件 / 长度不对 / 截断）、`BAD_JSON`（解密通过但 JSON 坏）、文件 IO 异常 | 复制成 `save.dat.corrupt-YYYYMMDD-HHmmss.bak` | 「存档文件损坏，无法正常读取」 | 【新建存档】= 坏档改名 `.rejected-<时间>.bak` 归档并全新开局；【关闭】= 退出，原文件不动 |
 
-场景 A **刻意不给任何"新建存档"入口**：存档被改 → 没法重建 → 只能退出，这样就堵死了「反复破坏存档文件来刷稀有角色（隐龙）」这条漏洞。唯一的重建入口是设置面板里的【重置存档】。
+场景 A / B **都不给任何"新建存档"入口**：游戏内没有任何重开新档的路径，目的是堵死「反复开新档刷稀有角色（隐龙）」这条漏洞。1.1.6 起连设置面板里的【重置存档】按钮和 `rpg:reset-save` IPC 也一并删除。
 
 `config.dat` 损坏的处理仍单独走：只备份成 `config.dat.corrupt-*.bak`，然后按空配置继续启动（AI 关、Key 空），不打断游戏——配置丢了顶多重填一次 Key，没必要为它挡住整个游戏。
 
-**【重置存档】（设置面板红色按钮，游戏内唯一主动新建存档入口）**：点击 → 主进程弹强确认「确定要清空全部进度，重新随机生成角色吗？此操作不可恢复！」（默认焦点在【取消】）；点【确定清空】后把当前档 rename 成 `save.dat.reset-<时间>.bak`（留一份后悔药，游戏内无恢复入口），渲染层 `location.reload()` 走完整 boot → 重新随机抽角色、资源归零、立刻落新档。重置后到页面重载完成这段窗口里，主进程用 `pendingReset` 拦掉一切 `rpg:save` / `rpg:save-sync` / `rpg:save-and-quit`，防止在途的旧进度把新档覆盖回去。
+**没有"重开新档"入口（1.1.6 起）**：设置面板的【重置存档】按钮、`rpg:reset-save` IPC、`preload` 的 `resetSave` 全部删除。原因是隐藏角色（隐龙）靠随机抽取，一旦允许重开新档就能反复刷。`main-save.js` 里的 `setAsideForReset()` 只保留给自测用，不再有产品调用路径。
 
 **`DEV_MODE` 调试开关**（`main-save.js` 顶部）：`true` 时每次保存额外写一份明文 `save_debug.json` / `config_debug.json`（方便 `git diff` 或直接看进度数值）；打包发给同事前改成 `false`，就只写两个 `.dat`，磁盘上不留任何明文。注意开关只影响调试副本，加密主流程永远走。
 
@@ -137,7 +137,7 @@ npm run dist               # 产出安装包（NSIS），输出到 release/
 
 **每人一份本地档**：存档只在本机 `userData` 里，局域网组队（`main-net.js` + `src/party.js`）只同步战斗状态（血量、阵亡、关卡进度条），**不同步金币、装备、关卡存档**，也不会把别人的档写进自己的 `save.dat`。
 
-对应 IPC：`rpg:load`（返回 `{ok,data}` / `{ok:true,data:null,reset:true}` / `{ok:false,cancel:true,tampered?}`）、`rpg:reset-save`、`rpg:save`、`rpg:save-sync`、`rpg:save-and-quit`、`rpg:load-config`、`rpg:save-config`；`preload.js` 暴露 `load/save/loadConfig/saveConfig/resetSave/saveSync/saveAndQuit/quit`。
+对应 IPC：`rpg:load`（返回 `{ok,data}` / `{ok:true,data:null,reset:true}` / `{ok:false,cancel:true,tampered?}`）、`rpg:save`、`rpg:save-sync`、`rpg:save-and-quit`、`rpg:load-config`、`rpg:save-config`；`preload.js` 暴露 `load/save/loadConfig/saveConfig/saveSync/saveAndQuit/quit`。
 
 自测：`node test-save.js`（27 项：加解密往返、长度结构、IV 随机性、改密文/改 IV → `tampered`、截断/空文件/JSON 坏 → `corrupt`、`save_bad.dat` 固定名覆盖不堆积、`.corrupt-*` 时间戳备份、损坏归档、重置归档、读回、磁盘无明文、调试文件、config 往返、旧档迁移）。
 
@@ -151,7 +151,6 @@ npm run dist               # 产出安装包（NSIS），输出到 release/
 | --- | --- |
 | AI 代理 开关 | 胶囊滑块：`CONFIG.ai.apiKey` 为空时显示 `禁用（需填 API Key）`（灰、点了只飘红字提示先填 Key）；有 Key 后点击即 `RPG.AI.setEnabled(true/false)`，状态文字为 `开（自动战斗 / 自动重铸）` 或 `关（手动操作）` |
 | API Key | 一个 DOM `<input>`（宽 230），保存时写 `CONFIG.ai.apiKey` 并 `RPG.saveConfig()`（进 `config.dat`）；`Enter` 保存、`Esc` 关闭 |
-| 重置存档 | 红色按钮，游戏内唯一主动新建存档入口：主进程二次强确认 → 旧档挪成 `save.dat.reset-<时间>.bak` → 页面重载重新随机抽角色（详见上方「加密存档」） |
 | 自动喝药 | **固定开启，没有开关**：`RPG.AutoPotion` 每秒检查一次，血量 ≤ `autoPotion.hpPct`（默认 35%）喝红瓶、SP 不够放一次技能喝蓝瓶，背包没药/冷却中/已满自动跳过；设置面板里只留一行灰字说明 |
 | HUD 位置 / 检查更新 | 见下方各自章节 |
 
@@ -857,7 +856,6 @@ desktop-idle-rpg/
   激活/重合成时会画出黑色边框），并显式 `setBackgroundColor('#00000000')`。
 - 热区点击不抢焦点：`applyMouseMode()` 里按 `interactive` 切 `win.setFocusable()`，只有设置面板打开（真交互态）
   窗口才可被点击激活；穿透态下点挑战按钮不会让窗口被激活，避免"激活 → 重新合成 → 闪黑"。
-
 
 
 

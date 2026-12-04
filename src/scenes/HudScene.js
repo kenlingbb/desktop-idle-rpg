@@ -1766,30 +1766,10 @@
       this.spSaveBg.on('pointerout', () => this.spSaveBg.setFillStyle(0x1f6b3a, 0.95));
       this.spSaveBg.on('pointerdown', () => this.saveAllSettings());
 
-      // ③ 重置存档（游戏内唯一主动新建存档入口，主进程二次强确认）
-      this.spResetBg = this.add
-        .rectangle(colLabel, py + 104, 96, 24, 0x8b1d1d, 0.55)
-        .setOrigin(0, 0)
-        .setDepth(9)
-        .setStrokeStyle(1, 0xff6b6b, 0.65)
-        .setInteractive({ useHandCursor: true });
-      this.spResetText = this.add
-        .text(colLabel + 48, py + 116, '重置存档', {
-          fontFamily: FONT,
-          fontSize: '10px',
-          fontStyle: 'bold',
-          color: '#ffb3b3'
-        })
-        .setOrigin(0.5)
-        .setDepth(10);
-      this.spResetBg.on('pointerover', () => this.spResetBg.setFillStyle(0xb32222, 0.75));
-      this.spResetBg.on('pointerout', () => this.spResetBg.setFillStyle(0x8b1d1d, 0.55));
-      this.spResetBg.on('pointerdown', () => this.resetSave());
-
-      // ③.5 自动喝药：固定开启（不带开关），这里只做一行状态说明
+      // ③ 自动喝药：固定开启、没有开关（同时不再提供任何「重开新档」入口，避免反复刷隐藏角色）
       const hpPctShow = Math.round((((RPG.CONFIG || {}).autoPotion || {}).hpPct || 0.35) * 100);
       this.spAutoInfo = this.add
-        .text(px + 126, py + 110, `自动喝药 红≤${hpPctShow}% · 蓝缺SP`, {
+        .text(colLabel, py + 110, `自动喝药 红≤${hpPctShow}% · 蓝缺SP（固定开启）`, {
           fontFamily: FONT,
           fontSize: '8px',
           color: '#6d7b8e'
@@ -1859,8 +1839,6 @@
         this.spAiKeyLabel,
         this.spSaveBg,
         this.spSaveText,
-        this.spResetBg,
-        this.spResetText,
         this.spAutoInfo,
         this.spHudPosLabel,
         this.spHudPosTip,
@@ -2026,29 +2004,6 @@
 
     applyName() {
       this.saveAllSettings();
-    }
-
-    /** 设置面板【重置存档】：主进程弹二次强确认，确认后旧档被挪走、页面重载重新抽角色 */
-    resetSave() {
-      const api = RPG.api;
-      if (!api || !api.resetSave) {
-        this.flashPanelTip('当前环境不支持重置存档');
-        return;
-      }
-      this.flashPanelTip('请在弹窗里确认…');
-      Promise.resolve(api.resetSave())
-        .then((r) => {
-          if (r && r.ok) {
-            this.flashPanelTip('存档已重置，正在重新生成角色…');
-            // 主进程已把旧档挪走，并在页面重载完成前拒绝一切回写
-            this.time.delayedCall(500, () => location.reload());
-          } else if (r && r.error) {
-            this.flashPanelTip(`重置失败：${r.error}`);
-          } else {
-            this.flashPanelTip('已取消重置，进度未变动');
-          }
-        })
-        .catch(() => this.flashPanelTip('重置失败'));
     }
 
     flashPanelTip(text) {
@@ -3372,8 +3327,6 @@
 
   RPG.HudScene = HudScene;
 })();
-
-
 
 
 
