@@ -1,10 +1,10 @@
 {
-    "version":  "1.1.3",
+    "version":  "1.1.4",
     "pubDate":  "2026-12-04",
-    "notes":  "新增\n设置面板标题行加了红色「退出游戏」按钮：点了先存盘再退出，不用再记快捷键\n设置面板底部提示补上「Ctrl+Alt+Q 退出」\n修复\n`quitGame()` 之前写好了但没接到任何按钮上，等于没有退出入口",
-    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.3/DesktopIdleRPG-Setup-1.1.3.exe",
+    "notes":  "调整\n「退出游戏」入口从标题行的红方块改成面板左下角的文字链：平时灰色小字，鼠标悬停才变红，不抢「保存 / 检查更新」的注意力\n设置面板高度 226 → 242，底栏加了分割线，底部提示文字右移，不再和退出入口挤在一起",
+    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.4/DesktopIdleRPG-Setup-1.1.4.exe",
     "page":  "https://github.com/kenlingbb/desktop-idle-rpg/releases",
-    "size":  138610876,
-    "sha256":  "c8579889a046afe67f1f77d43763fa2954ff4f3959d8f75423f3a2f20d504d56",
+    "size":  138610819,
+    "sha256":  "4dc3d6e73e5e0ce79027488559647d5bc6d89a840c12c5640be0ef1a2c960614",
     "minVersion":  null
 }
