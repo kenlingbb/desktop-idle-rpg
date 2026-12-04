@@ -1,10 +1,10 @@
 {
-    "version":  "1.1.1",
+    "version":  "1.1.2",
     "pubDate":  "2026-12-04",
-    "notes":  "修复\n自动喝药不生效：原来只有「AI 代理」开着才会自动嗑药（没填 API Key 就等于完全不喝）。现在喝药拆成独立逻辑，跟 AI 开关无关\n背包里有红瓶却一直不掉血也不喝、蓝瓶攒着不用的现象\n新增\n设置面板新增「自动喝药」开关（默认开，状态存 config.dat）：血量 ≤ 60% 自动喝红瓶，SP 不够放一次技能时自动喝蓝瓶，红/蓝各自 12 秒冷却照旧\n喝药日志：控制台 `[potion-auto]` 一行记录「血量 32% → 自动喝红瓶」\n调整\nAI 的本地逻辑不再重复嗑药（避免两处抢着喝），只保留技能释放；AI 战术后端的 `heal` 指令仍然照常生效",
-    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.1/DesktopIdleRPG-Setup-1.1.1.exe",
+    "notes":  "调整\n自动喝药的红瓶阈值由「血量 ≤ 60%」下调到「血量 ≤ 35%」：更省药，日常刷怪和 BOSS 战都能顾得上；设置面板会显示「开 · 红≤35% / 蓝缺SP」\n蓝瓶触发逻辑不变（SP 不够放一次技能就喝），红/蓝各自 12 秒冷却不变",
+    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.2/DesktopIdleRPG-Setup-1.1.2.exe",
     "page":  "https://github.com/kenlingbb/desktop-idle-rpg/releases",
-    "size":  138610646,
-    "sha256":  "ba0bebca2900a1948de58b11782bae9d334f4b2708d7970de9d9664eac792080",
+    "size":  138610711,
+    "sha256":  "25e4ad9c7bdd70f642440dd6a1d67b45ce6ae48664889bb8c4dc11b951d0df18",
     "minVersion":  null
 }

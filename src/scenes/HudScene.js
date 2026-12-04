@@ -2647,7 +2647,7 @@
       this.spAutoG.fillStyle(on ? 0x7ef0a2 : 0x8b96a5, 1);
       this.spAutoG.fillCircle(knobX, bgY + bgH / 2, 8);
 
-      const hpPct = Math.round((((RPG.CONFIG || {}).autoPotion || {}).hpPct || 0.6) * 100);
+      const hpPct = Math.round((((RPG.CONFIG || {}).autoPotion || {}).hpPct || 0.35) * 100);
       this.spAutoState.setText(on ? `开 · 红≤${hpPct}% / 蓝缺SP` : '关（手动嗑药）');
       this.spAutoState.setColor(on ? '#7ef0a2' : '#8b96a5');
       this.spAutoState.setPosition(px + 240, py + 110);

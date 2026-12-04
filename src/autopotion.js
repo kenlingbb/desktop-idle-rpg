@@ -45,8 +45,8 @@
     if (!P || typeof P.usePotion !== 'function') return;
     const c = cfg();
 
-    // ① 红瓶：血量掉到阈值以下才喝（默认 60%）
-    const hpPct = num(c.hpPct, 0.6);
+    // ① 红瓶：血量掉到阈值以下才喝（默认 35%，省药）
+    const hpPct = num(c.hpPct, 0.35);
     if (hpRatio() <= hpPct && P.cooldownLeft('hp') <= 0 && P.getCount('hp') > 0) {
       const r = P.usePotion('hp');
       if (r && r.ok) log(`血量 ${Math.round(hpRatio() * 100)}% → 自动喝红瓶`);

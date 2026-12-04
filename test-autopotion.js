@@ -27,7 +27,7 @@ function makeWorld(opts) {
     counts: { hp: o.hpCount == null ? 3 : o.hpCount, sp: o.spCount == null ? 3 : o.spCount },
     cd: { hp: o.hpCd || 0, sp: o.spCd || 0 },
     state: { level: 1, hp: o.hp == null ? 50 : o.hp, sp: o.sp == null ? 60 : o.sp },
-    config: { autoPotion: { enabled: o.enabled !== false, hpPct: 0.6, checkMs: 1000 } }
+    config: { autoPotion: { enabled: o.enabled !== false, hpPct: o.hpPct == null ? 0.35 : o.hpPct, checkMs: 1000 } }
   };
   const RPG = {
     CONFIG: { ai: {}, autoPotion: world.config.autoPotion },
@@ -69,22 +69,28 @@ console.log('自动喝药自测');
   w.RPG.AutoPotion.tick();
   check('满血不喝红瓶', w.world.used.length === 0);
 }
-// 2. 血量 50%（≤60%）：喝红瓶，扣 1 瓶
+// 2. 血量 25%（≤35%）：喝红瓶，扣 1 瓶
 {
-  const w = makeWorld({ hp: 50 });
+  const w = makeWorld({ hp: 25 });
   w.RPG.AutoPotion.tick();
-  check('半血自动喝红瓶', w.world.used.join(',') === 'hp');
+  check('低血自动喝红瓶', w.world.used.join(',') === 'hp');
   check('红瓶数量 -1', w.world.counts.hp === 2);
 }
-// 3. 半血但红瓶冷却中：不喝
+// 2b. 血量 40%（>35% 新阈值）：忍住不喝
 {
-  const w = makeWorld({ hp: 50, hpCd: 5000 });
+  const w = makeWorld({ hp: 40 });
+  w.RPG.AutoPotion.tick();
+  check('40% 未到阈值不喝（省药）', w.world.used.length === 0);
+}
+// 3. 低血但红瓶冷却中：不喝
+{
+  const w = makeWorld({ hp: 25, hpCd: 5000 });
   w.RPG.AutoPotion.tick();
   check('冷却中不喝红瓶', w.world.used.length === 0);
 }
-// 4. 半血但背包没红瓶：不喝、不报错
+// 4. 低血但背包没红瓶：不喝、不报错
 {
-  const w = makeWorld({ hp: 50, hpCount: 0 });
+  const w = makeWorld({ hp: 25, hpCount: 0 });
   w.RPG.AutoPotion.tick();
   check('没红瓶不喝', w.world.used.length === 0);
 }

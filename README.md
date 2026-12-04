@@ -15,7 +15,7 @@
 
 **不用编译，直接下 exe 双击就能玩：**
 
-👉 **[DesktopIdleRPG-Setup-1.1.1.exe](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.1/DesktopIdleRPG-Setup-1.1.1.exe)**（132 MB）
+👉 **[DesktopIdleRPG-Setup-1.1.2.exe](https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.2/DesktopIdleRPG-Setup-1.1.2.exe)**（132 MB）
 
 安装包，可选安装目录，自动建桌面 + 开始菜单快捷方式；装好后程序自己带「检查更新」，以后有新版本不用再回来手动下。
 
@@ -152,7 +152,7 @@ npm run dist               # 产出安装包（NSIS），输出到 release/
 | AI 代理 开关 | 胶囊滑块：`CONFIG.ai.apiKey` 为空时显示 `禁用（需填 API Key）`（灰、点了只飘红字提示先填 Key）；有 Key 后点击即 `RPG.AI.setEnabled(true/false)`，状态文字为 `开（自动战斗 / 自动重铸）` 或 `关（手动操作）` |
 | API Key | 一个 DOM `<input>`（宽 230），保存时写 `CONFIG.ai.apiKey` 并 `RPG.saveConfig()`（进 `config.dat`）；`Enter` 保存、`Esc` 关闭 |
 | 重置存档 | 红色按钮，游戏内唯一主动新建存档入口：主进程二次强确认 → 旧档挪成 `save.dat.reset-<时间>.bak` → 页面重载重新随机抽角色（详见上方「加密存档」） |
-| 自动喝药 | 胶囊滑块，**和 AI 开关无关**：开着就由 `RPG.AutoPotion` 每秒检查一次，血量 ≤ `autoPotion.hpPct`（默认 60%）喝红瓶、SP 不够放一次技能喝蓝瓶，背包没药/冷却中/已满自动跳过。状态存 `config.dat` 的 `autoPotion` 字段 |
+| 自动喝药 | 胶囊滑块，**和 AI 开关无关**：开着就由 `RPG.AutoPotion` 每秒检查一次，血量 ≤ `autoPotion.hpPct`（默认 35%）喝红瓶、SP 不够放一次技能喝蓝瓶，背包没药/冷却中/已满自动跳过。状态存 `config.dat` 的 `autoPotion` 字段 |
 | HUD 位置 / 检查更新 | 见下方各自章节 |
 
 自动喝药细节（`src/autopotion.js`）：
