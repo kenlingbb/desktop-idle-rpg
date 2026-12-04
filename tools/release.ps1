@@ -80,7 +80,7 @@ if ($LASTEXITCODE -ne 0) { Write-Host '打包失败' -ForegroundColor Red; exit 
 $asar = 'release\win-unpacked\resources\app.asar'
 if (Test-Path $asar) {
   $need = @($pkg.build.files | Where-Object { $_ -notmatch '[*]' })
-  $list = ((& npx asar list $asar 2>$null) -join "`n")
+  $list = (((& npx asar list $asar 2>$null) -join "`n") -replace '\\', '/')
   $missing = @($need | Where-Object { $list -notmatch [regex]::Escape($_) })
   if ($missing.Count -gt 0) {
     Write-Host "`n[!!] app.asar 缺少入口文件：$($missing -join ', ')" -ForegroundColor Red
