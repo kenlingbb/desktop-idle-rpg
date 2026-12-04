@@ -114,7 +114,8 @@
   // ---------- 对外操作 ----------
   async function createRoom() {
     if (!api.netCreate) return { ok: false, error: '当前版本不支持组队' };
-    const r = await api.netCreate({ ...selfInfo(), name: state.roomName || undefined });
+    // 注意别再写 name: state.roomName（那会把玩家名覆盖成空值，房间和成员列表就变「无名侠客」了）
+    const r = await api.netCreate({ ...selfInfo(), roomName: state.roomName || undefined });
     if (r && r.ok) applyRoom(r.room);
     else state.error = (r && r.error) || '创建房间失败';
     emit('room', getState());

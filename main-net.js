@@ -12,7 +12,8 @@
 const dgram = require('node:dgram');
 const os = require('node:os');
 
-const NET_PORT = 41234;
+// 允许用环境变量指定端口：自测时避开玩家正在运行的游戏（它固定占着 41234）
+const NET_PORT = Number(process.env.RPG_NET_PORT) || 41234;
 const MAX_PLAYERS = 4;
 const HEARTBEAT_MS = 2000;
 const MEMBER_TIMEOUT_MS = 8000;
@@ -85,7 +86,7 @@ class LanRoom {
   }
 
   // ---------- 创建房间（主机） ----------
-  createRoom({ name, character, level, power, hp, maxHp }) {
+  createRoom({ name, roomName, character, level, power, hp, maxHp }) {
     if (this.role !== 'none') return { ok: false, error: '已在一个房间里，请先离开' };
     return new Promise((resolve) => {
       const socket = dgram.createSocket({ type: 'udp4', reuseAddr: true });
@@ -105,10 +106,10 @@ class LanRoom {
         this.role = 'host';
         this.socket = socket;
         this.roomId = uid('room');
-        this.roomName = String(name || '').trim() || `${character || '勇者'}的房间`;
+        // 房间名默认用玩家名（没填就叫「某某的房间」），不再拿角色名凑
         this.self = {
           id: uid('p'),
-          name: String(name || '无名侠客'),
+          name: String(name || '').trim() || String(character || '') || '无名侠客',
           character: String(character || ''),
           level: Number(level) || 1,
           power: Number(power) || 0,
@@ -116,6 +117,7 @@ class LanRoom {
           maxHp: Number(maxHp) || 1,
           down: false
         };
+        this.roomName = String(roomName || '').trim() || `${this.self.name}的房间`;
         this.hostId = this.self.id;
         this.players = [{ ...this.self }];
         this.memberSeen.set(this.self.id, Date.now());
@@ -233,7 +235,7 @@ class LanRoom {
         this.hostAddr = { address, port: Number(port) || NET_PORT };
         this.self = {
           id: uid('p'),
-          name: String(name || '无名侠客'),
+          name: String(name || '').trim() || String(character || '') || '无名侠客',
           character: String(character || ''),
           level: Number(level) || 1,
           power: Number(power) || 0,

@@ -2,6 +2,9 @@
  * 用法：node test-lan.js
  * 在同一进程里起「主机」和「客户端」两个 LanRoom，跑一遍完整流程。
  */
+// 测试用独立端口，避免和本机正在运行的正式版游戏抢 41234
+process.env.RPG_NET_PORT = process.env.RPG_NET_PORT || '42234';
+
 const { LanRoom } = require('./main-net');
 
 const hostEvents = [];
