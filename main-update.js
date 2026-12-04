@@ -31,8 +31,18 @@ const DEFAULT_UPDATE_URL =
 function fallbackMetaUrl() {
   return `https://cdn.jsdelivr.net/gh/kenlingbb/desktop-idle-rpg@master/update.json?t=${Date.now()}`;
 }
+/**
+ * 第三层：自家的阿里云 OSS（公共读 + 默认域名），国内访问最稳。
+ * 放在最后一位，避免 OSS 忘记同步时把玩家挡在旧版本上（前面两条都失败才用它）。
+ * 加时间戳查询串绕过对象缓存。
+ */
+const OSS_UPDATE_URL = 'https://didr-update.oss-cn-beijing.aliyuncs.com/update.json';
+
+function ossMetaUrl() {
+  return `${OSS_UPDATE_URL}?t=${Date.now()}`;
+}
 function defaultMetaUrls() {
-  return [DEFAULT_UPDATE_URL, fallbackMetaUrl()];
+  return [DEFAULT_UPDATE_URL, fallbackMetaUrl(), ossMetaUrl()];
 }
 
 /** 拉 update.json 的超时：8 秒拿不到就当没网 */
@@ -352,6 +362,7 @@ function runInstaller(filePath) {
 module.exports = {
   DEFAULT_UPDATE_URL,
   defaultMetaUrls,
+  ossMetaUrl,
   parseVersion,
   compareVersions,
   fetchUpdateMeta,
