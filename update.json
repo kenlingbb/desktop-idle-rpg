@@ -1,10 +1,10 @@
 {
-    "version":  "1.1.4",
+    "version":  "1.1.5",
     "pubDate":  "2026-12-04",
-    "notes":  "调整\n「退出游戏」入口从标题行的红方块改成面板左下角的文字链：平时灰色小字，鼠标悬停才变红，不抢「保存 / 检查更新」的注意力\n设置面板高度 226 → 242，底栏加了分割线，底部提示文字右移，不再和退出入口挤在一起",
-    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.4/DesktopIdleRPG-Setup-1.1.4.exe",
+    "notes":  "调整\n自动喝药去掉开关，固定开启：背包里有红/蓝瓶、血量 ≤ 35% 或 SP 不够技能时就会自己喝，设置面板里只留一行「自动喝药 红≤35% · 蓝缺SP」灰字说明\n`config.dat` 不再保存 `autoPotion` 开关字段（老配置里的该字段会被忽略，不影响存档）",
+    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.5/DesktopIdleRPG-Setup-1.1.5.exe",
     "page":  "https://github.com/kenlingbb/desktop-idle-rpg/releases",
-    "size":  138610819,
-    "sha256":  "4dc3d6e73e5e0ce79027488559647d5bc6d89a840c12c5640be0ef1a2c960614",
+    "size":  138610604,
+    "sha256":  "cf32906db5ae6ec65451cbd13a0a1ecb57255447d5d14a0342faca6e660ed7b8",
     "minVersion":  null
 }
