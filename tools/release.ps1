@@ -26,7 +26,7 @@ Check '版本号不是 0.0.0' ($ver -ne '0.0.0') ''
 
 # 2. CHANGELOG
 Write-Host "`n[2/4] 变更记录"
-$cl = if (Test-Path 'CHANGELOG.md') { Get-Content 'CHANGELOG.md' -Raw } else { '' }
+$cl = if (Test-Path 'CHANGELOG.md') { [System.IO.File]::ReadAllText((Join-Path $root 'CHANGELOG.md'), [System.Text.Encoding]::UTF8) } else { '' }
 Check 'CHANGELOG.md 存在' ($cl -ne '') '新建 CHANGELOG.md，参考 docs\发版规矩.md'
 Check "CHANGELOG 里有 ## $ver 段落" ($cl -match "(?m)^##\s+$ver\b") "在 CHANGELOG.md 里加一段 ## $ver — 日期"
 
@@ -74,6 +74,21 @@ Write-Host "`n开始打包…" -ForegroundColor Cyan
 $env:ELECTRON_BUILDER_BINARIES_MIRROR = 'https://npmmirror.com/mirrors/electron-builder-binaries/'
 & npx electron-builder --win
 if ($LASTEXITCODE -ne 0) { Write-Host '打包失败' -ForegroundColor Red; exit 1 }
+
+# 5.5 校验 asar 真的带上了 build.files 里的入口文件
+#     白名单漏一项，打包版就会在 require 处直接崩，而且开发模式完全看不出来
+$asar = 'release\win-unpacked\resources\app.asar'
+if (Test-Path $asar) {
+  $need = @($pkg.build.files | Where-Object { $_ -notmatch '[*]' })
+  $list = ((& npx asar list $asar 2>$null) -join "`n")
+  $missing = @($need | Where-Object { $list -notmatch [regex]::Escape($_) })
+  if ($missing.Count -gt 0) {
+    Write-Host "`n[!!] app.asar 缺少入口文件：$($missing -join ', ')" -ForegroundColor Red
+    Write-Host "     → 把缺的文件加进 package.json 的 build.files 后重新打包" -ForegroundColor Yellow
+    exit 1
+  }
+  Write-Host "`n[OK] app.asar 已包含全部 $($need.Count) 个入口文件" -ForegroundColor Green
+}
 
 # 6. 把安装说明带进发布目录
 if (Test-Path 'docs\安装说明.txt') {

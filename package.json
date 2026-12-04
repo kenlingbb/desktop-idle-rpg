@@ -39,6 +39,7 @@
       "main.js",
       "main-net.js",
       "main-save.js",
+      "main-update.js",
       "preload.js",
       "index.html",
       "src/**/*",
