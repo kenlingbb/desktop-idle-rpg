@@ -142,11 +142,9 @@ class EncStore {
   /** DEV_MODE 下额外落一份明文，方便开发排查；正式版不生成 */
   writeDebug(kind, data) {
     try {
-      if (kind === 'config') {
-        fs.writeFileSync(path.join(this.dir, 'config_debug.json'), JSON.stringify(data, null, 2), 'utf8');
-      } else {
-        fs.writeFileSync(this.debugFile, JSON.stringify(data, null, 2), 'utf8');
-      }
+      // 每种文件写自己的明文，别互相覆盖；roll 记录是防刷数据，只在开发态落明文
+      const name = kind === 'config' ? 'config_debug.json' : kind === 'roll' ? 'roll_debug.json' : 'save_debug.json';
+      fs.writeFileSync(path.join(this.dir, name), JSON.stringify(data, null, 2), 'utf8');
     } catch (err) {
       /* 调试文件写不出来不影响正式存档 */
     }
