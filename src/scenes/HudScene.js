@@ -1673,7 +1673,7 @@
       const pw = 420;
       const px = Math.round((W - pw) / 2); // 20
       const py = 92;
-      const ph = 226;
+      const ph = 242;
       this.sp = { x: px, y: py, w: pw, h: ph };
       const colLabel = px + 14;
       const colRight = px + pw - 14;
@@ -1683,6 +1683,7 @@
       this.spG.lineStyle(1, 0xffffff, 0.14).strokeRoundedRect(px, py, pw, ph, 12);
       this.spG.lineStyle(1, 0xffffff, 0.08).lineBetween(px + 14, py + 52, colRight, py + 52);
       this.spG.lineStyle(1, 0xffffff, 0.08).lineBetween(px + 14, py + 96, colRight, py + 96);
+      this.spG.lineStyle(1, 0xffffff, 0.07).lineBetween(px + 14, py + 198, colRight, py + 198);
 
       this.spTitle = this.add
         .text(px + 14, py + 8, '设置', { fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#ffe3a7' })
@@ -1707,26 +1708,18 @@
       this.spClose.on('pointerout', () => this.spClose.setColor('#ff8080'));
       this.spClose.on('pointerdown', () => this.closeSettings());
 
-      // 退出游戏：放在标题行，先存盘再退出（和 Ctrl+Alt+Q 同一条链路）
-      this.spQuitBg = this.add
-        .rectangle(px + 68, py + 4, 62, 18, 0x8b1d1d, 0.45)
-        .setOrigin(0, 0)
-        .setDepth(9)
-        .setStrokeStyle(1, 0xff8080, 0.5)
-        .setInteractive({ useHandCursor: true });
+      // 退出游戏：面板最左下角的一行文字链，平时灰色，悬停变红（先存盘再退出）
       this.spQuitText = this.add
-        .text(px + 99, py + 13, '退出游戏', { fontFamily: FONT, fontSize: '9px', fontStyle: 'bold', color: '#ffb3b3' })
-        .setOrigin(0.5)
-        .setDepth(10);
-      this.spQuitBg.on('pointerover', () => {
-        this.spQuitBg.setFillStyle(0xb32222, 0.8);
-        this.spQuitText.setColor('#ffffff');
-      });
-      this.spQuitBg.on('pointerout', () => {
-        this.spQuitBg.setFillStyle(0x8b1d1d, 0.45);
-        this.spQuitText.setColor('#ffb3b3');
-      });
-      this.spQuitBg.on('pointerdown', () => this.quitGame());
+        .text(colLabel, py + 206, '退出游戏', {
+          fontFamily: FONT,
+          fontSize: '9px',
+          color: '#6d7b8e'
+        })
+        .setDepth(9)
+        .setInteractive({ useHandCursor: true });
+      this.spQuitText.on('pointerover', () => this.spQuitText.setColor('#ff6b6b'));
+      this.spQuitText.on('pointerout', () => this.spQuitText.setColor('#6d7b8e'));
+      this.spQuitText.on('pointerdown', () => this.quitGame());
 
       // ① AI 开关（只接管本机角色，不控制队友）
       this.spAiSwitchLabel = this.add
@@ -1851,14 +1844,14 @@
         .setDepth(9);
 
       this.spHint = this.add
-        .text(colLabel, py + 202, 'Enter 保存 · Esc 关闭 · Ctrl+Alt+Q 退出 · AI 开启后自动战斗并自动重铸', {
+        .text(colLabel + 74, py + 206, 'Enter 保存 · Esc 关闭 · AI 开启后自动战斗并重铸', {
           fontFamily: FONT,
           fontSize: '8px',
           color: '#8b96a5'
         })
         .setDepth(9);
       this.spStatText = this.add
-        .text(colLabel, py + 202, '', { fontFamily: FONT, fontSize: '8px', color: '#7ef0a2' })
+        .text(colLabel + 74, py + 206, '', { fontFamily: FONT, fontSize: '8px', color: '#7ef0a2' })
         .setDepth(9);
 
       this.fieldInputs = [];
@@ -1871,7 +1864,6 @@
         this.spTitle,
         this.spVersion,
         this.spClose,
-        this.spQuitBg,
         this.spQuitText,
         this.spAiSwitchLabel,
         this.spAiSwitchHit,
