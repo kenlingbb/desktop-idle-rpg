@@ -1,10 +1,10 @@
 {
-    "version":  "1.1.5",
+    "version":  "1.1.6",
     "pubDate":  "2026-12-04",
-    "notes":  "调整\n自动喝药去掉开关，固定开启：背包里有红/蓝瓶、血量 ≤ 35% 或 SP 不够技能时就会自己喝，设置面板里只留一行「自动喝药 红≤35% · 蓝缺SP」灰字说明\n`config.dat` 不再保存 `autoPotion` 开关字段（老配置里的该字段会被忽略，不影响存档）",
-    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.5/DesktopIdleRPG-Setup-1.1.5.exe",
+    "notes":  "调整\n**删掉「重置存档」入口**：设置面板里的红色按钮、主进程 `rpg:reset-save` IPC、`preload` 的 `resetSave` 全部移除。原因是隐藏角色（隐龙）靠随机抽取，允许重开新档就能反复刷\n设置面板这一行改为一行灰字「自动喝药 红≤35% · 蓝缺SP（固定开启）」，其它布局不变",
+    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.6/DesktopIdleRPG-Setup-1.1.6.exe",
     "page":  "https://github.com/kenlingbb/desktop-idle-rpg/releases",
-    "size":  138610604,
-    "sha256":  "cf32906db5ae6ec65451cbd13a0a1ecb57255447d5d14a0342faca6e660ed7b8",
+    "size":  138610136,
+    "sha256":  "089e2c8701a5172bde0cc095e5ee1b52d4170350ceceee04d9ef80d867345d41",
     "minVersion":  null
 }
