@@ -1,10 +1,10 @@
 {
-    "version":  "1.1.8",
+    "version":  "1.1.9",
     "pubDate":  "2026-12-04",
-    "notes":  "调整\n**更新检查加了兜底线路**：主源 `raw.githubusercontent.com` 拉不到时，自动换用 jsDelivr 镜像再试一次。国内网络下 raw 时常连不上，两条线路走不同 CDN，能互相救场\nupdate.json 两个源都失败时依然静默跳过，不弹错误框，不影响挂机\n修复\n各类存档的明文调试图分开命名（`save_debug` / `config_debug` / `roll_debug`），不再互相覆盖",
-    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.8/DesktopIdleRPG-Setup-1.1.8.exe",
+    "notes":  "调整\n**更新检查再加一层自家兜底**：主源 raw 和 jsDelivr 都拉不到时，改读阿里云 OSS 上的 `update.json`（国内直连，实测 100ms 内返回）。三层依次尝试，全失败才静默跳过\nOSS 放在最后一位，避免哪天忘记同步导致玩家被挡在旧版本上",
+    "url":  "https://github.com/kenlingbb/desktop-idle-rpg/releases/download/v1.1.9/DesktopIdleRPG-Setup-1.1.9.exe",
     "page":  "https://github.com/kenlingbb/desktop-idle-rpg/releases",
-    "size":  138611571,
-    "sha256":  "25b5c5f6d955dacb18a5982e6dc08392b232f9250be265b72590f89b66c4bffa",
+    "size":  138611797,
+    "sha256":  "8451efca11158ea6d0d3808ef7d80781a556dd3bf9de7743c847dddc77b48f67",
     "minVersion":  null
 }
