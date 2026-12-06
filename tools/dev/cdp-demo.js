@@ -32,7 +32,7 @@ const EXPR = argExpr || DEMO;
       JSON.stringify({
         id: 1,
         method: 'Runtime.evaluate',
-        params: { expression: EXPR, returnByValue: true }
+        params: { expression: EXPR, returnByValue: true, awaitPromise: true }
       })
     );
   };

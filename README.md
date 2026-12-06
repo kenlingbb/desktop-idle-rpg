@@ -9,7 +9,9 @@
 四职业盲盒（铁甲卫 / 疾风客 / 济世医 / 稀有隐龙）、纸片人小怪、套装掉落与重铸、关卡词缀 + BOSS 词条、
 最多 4 人局域网组队、可接大模型的 AI 策略代理、加密存档与离线收益，还带"一键检查更新"。
 
-![preview](docs/preview.png)
+![preview](docs/preview.gif)
+
+<sub>↑ 实际运行画面（透明窗口贴在桌面上，右下角侧栏实时刷新；动图约 7 秒，2 MB）</sub>
 
 ## 下载（Windows）
 
@@ -36,7 +38,7 @@
 
 ![skills](docs/skills_motion_4x2.png)
 
-设置面板（AI 开关 / API Key / 自动喝药说明 / HUD 位置 / 检查更新 / 退出游戏）：
+设置面板（AI 开关 / API Key / 模型下拉 / 玩家名 / HUD 位置 / 检查更新 / 退出游戏）：
 
 ![settings](docs/settings.png)
 
@@ -723,12 +725,16 @@ ai: {
 
 ## 局域网组队（同一局域网，最多 4 人）
 
+![party](docs/preview-party.gif)
+
+<sub>↑ 两人同队实机：房间名自动取玩家名，成员行显示职业 / 战力 / 实时 HP，主机会多出「开始关卡 / 踢出选中 / 解散队伍」</sub>
+
 - **网络层在主进程**：`main-net.js`（UDP，固定端口 `41234`）。主机 `bind` 固定端口并每 1.5 秒广播 `announce`；客户端每次扫描临时绑随机端口广播 `discover`（所以同机开两个实例不会抢端口）。心跳 2 秒，8 秒没心跳判离线。
 - **IPC**：`main.js` 暴露 `rpg:net-snapshot/create/scan/join/leave/kick/disband/start/update/max-players`，`preload.js` 映射成 `window.rpgAPI.net*` + `onNetEvent`。
 - **渲染层**：`src/party.js` 的 `RPG.Party` 维护 `role / roomId / players / stage / boss`，每 3 秒上报 `{hp, maxHp, level, power, down}`。
 - **入口**：HUD 底部第一行常驻提示（`队伍：未组队 · 点击组队` / `队伍 2/4 · 第 24 关 · 你是主机`），点开组队面板（`400×244`，见 `HudScene.buildParty()`）。
   - 未组队：`创建房间` / `扫描局域网`（显示本机 IP，扫到房间可点 `加入`，最多列 3 条）。
-  - 已组队：房间名 + 人数 + 关卡，4 行成员（�� 主机 / 名字 / 职业 / 战力 / HP% / 在线·倒下，主机可点选成员），主机的 `开始关卡` / `踢出选中` / `解散队伍`，客户端的 `离开队伍`。
+  - 已组队：房间名 + 人数 + 关卡，4 行成员（👑 主机 / 名字 / 职业 / 战力 / HP% / 在线·倒下，主机可点选成员），主机的 `开始关卡` / `踢出选中` / `解散队伍`，客户端的 `离开队伍`。
 - **同步范围**：关卡与 BOSS 状态全队同步（`applyPartyStage()` → `Stage.jumpTo` + 清场 + 满血复活 + 刷怪/BOSS）；`wipe` 时 `onPartyWipe()` 进度清零、复活满血、原地重刷。
 - **本地结算**：金币、套装掉落判定、背包全部本机独立，隐龙金币加成只作用自己，套装掉落每台客户端各自校验。
 - **阵亡规则**：单个角色倒下只有自己躺（`reportDown(true)`），全员 `down=true` 时主机广播 `wipe` 并复位。

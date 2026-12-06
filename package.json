@@ -21,7 +21,9 @@
   "devDependencies": {
     "ali-oss": "^6.23.0",
     "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "gifenc": "^1.0.3",
+    "pngjs": "^7.0.0"
   },
   "dependencies": {
     "phaser": "^3.80.1"
