@@ -799,7 +799,7 @@ desktop-idle-rpg/
 │   └── *.ps1            # 美术切图、动效条幅、表格图等一次性生成脚本（留档可复现）
 ├── build/               # 打包资源：icon.ico（多尺寸） / icon.png（1024 源图）
 ├── release/             # 打包产物（已 gitignore）：安装包 / win-unpacked
-├── docs/                # preview.png（README 主图）/ settings.png（设置面板）/ skills_motion_4x2.png（四职业技能动效）；验证截图在 docs/_shots/（不入库）
+├── docs/                # preview.gif / preview-party.gif（README 动图）/ settings.png（设置面板）/ skills_motion_4x2.png（四职业技能动效）；验证截图在 docs/_shots/（不入库）
 ├── src/
 │   ├── config.js        # ← 战斗数值总开关：CONFIG（节奏/怪物/回血/经验金币区间 + ai 分组）
 │   ├── ai.js            # ← AI 策略代理：本地固定逻辑 + 真实 fetch 高层战术（动态频率、签名跳过）
